@@ -2,6 +2,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { listCollections } from "@/lib/content";
 
+const cardLines: Record<string, string> = {
+  insignia: "La expresión de nuestra identidad.",
+  esenciales: "Lo esencial encuentra su lugar.",
+  clasicas: "Una mirada que permanece.",
+};
+
 const pillars = [
   {
     number: "01",
@@ -75,7 +81,7 @@ export default async function HomePage() {
                 sizes="(max-width: 1100px) 100vw, 33vw"
               />
               <h2>{collection.name}</h2>
-              <p>{collection.summary}</p>
+              <p>{cardLines[collection.slug] ?? collection.summary}</p>
               <Link className="button button-card" href={`/colecciones/${collection.slug}`}>
                 Explorar {collection.name} →
               </Link>
