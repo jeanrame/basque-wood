@@ -1,0 +1,121 @@
+import Image from "next/image";
+import Link from "next/link";
+import { listCollections } from "@/lib/content";
+
+const pillars = [
+  {
+    number: "01",
+    title: "Basque",
+    text: "Origen e identidad. La cultura gastronómica del País Vasco y Navarra inspira nuestra forma de diseñar cocinas vividas y funcionales.",
+    image: "/images/pillar-basque.jpg",
+    className: "pillar pillar-basque",
+  },
+  {
+    number: "02",
+    title: "Wood",
+    text: "Trabajamos con roble, nogal y maderas recuperadas que aportan calidez, resistencia y carácter único.",
+    image: "/images/pillar-wood.jpg",
+    className: "pillar",
+  },
+  {
+    number: "03",
+    title: "Design",
+    text: "Proporciones exactas, herrajes ocultos y acabados de precisión técnica para el día a día.",
+    image: "/images/pillar-design.jpg",
+    className: "pillar pillar-design",
+  },
+  {
+    number: "04",
+    title: "Tailor-made",
+    text: "Fabricación 100 % a medida. Cada proyecto de cocina se adapta a tu arquitectura, tus hábitos y tu forma de habitar el hogar.",
+    image: "/images/pillar-tailor.jpg",
+    className: "pillar pillar-tailor",
+  },
+];
+
+export default async function HomePage() {
+  const collections = await listCollections();
+
+  return (
+    <main>
+      <section className="hero" aria-label="Desde el corazón del País Vasco">
+        <div className="hero-media" aria-hidden="true">
+          <Image src="/images/hero.jpg" alt="" fill priority sizes="100vw" />
+        </div>
+        <div className="hero-copy">
+          <p className="eyebrow">Basque Wood / Cocinas de madera a medida</p>
+          <h1>Desde el corazón del País Vasco</h1>
+          <p className="lede">
+            Diseñamos y fabricamos cocinas contemporáneas. Combinamos carpintería artesanal y
+            diseño funcional para crear espacios pensados para durar y compartir.
+          </p>
+          <div className="actions">
+            <Link className="button button-fill" href="/colecciones">
+              Descubrir nuestras colecciones →
+            </Link>
+            <Link className="button button-line" href="/filosofia">
+              Conocer nuestro taller →
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <section className="section" aria-labelledby="colecciones-titulo">
+        <p id="colecciones-titulo" className="section-label">
+          Tres colecciones. Una misma esencia.
+        </p>
+        <div className="collection-grid">
+          {collections.map((collection) => (
+            <article key={collection.slug} className="collection-card">
+              <Image
+                src={collection.imageUrl}
+                alt=""
+                width={429}
+                height={300}
+                sizes="(max-width: 1100px) 100vw, 33vw"
+              />
+              <h2>{collection.name}</h2>
+              <p>{collection.summary}</p>
+              <Link className="button button-card" href={`/colecciones/${collection.slug}`}>
+                Explorar {collection.name} →
+              </Link>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="pillars" aria-labelledby="pilares-titulo">
+        <p className="section-label">Los 4 pilares. Una forma de entender la cocina</p>
+        <h2 id="pilares-titulo">
+          <em>Raíces</em> que se convierten en <em>diseño</em>.
+        </h2>
+        <div className="bento bento-wide">
+          {pillars.slice(0, 2).map((pillar) => (
+            <article key={pillar.number} className={pillar.className}>
+              <Image src={pillar.image} alt="" width={800} height={240} sizes="(max-width: 1100px) 100vw, 50vw" />
+              <div>
+                <h3>
+                  {pillar.number} {pillar.title}
+                </h3>
+                <p>{pillar.text}</p>
+              </div>
+            </article>
+          ))}
+        </div>
+        <div className="bento bento-even">
+          {pillars.slice(2).map((pillar) => (
+            <article key={pillar.number} className={pillar.className}>
+              <Image src={pillar.image} alt="" width={800} height={240} sizes="(max-width: 1100px) 100vw, 50vw" />
+              <div>
+                <h3>
+                  {pillar.number} {pillar.title}
+                </h3>
+                <p>{pillar.text}</p>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+    </main>
+  );
+}

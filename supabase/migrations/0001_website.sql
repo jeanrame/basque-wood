@@ -1,0 +1,142 @@
+-- Tablas del sitio Basque Wood.
+-- El prefijo bw_ las separa del cotizador que ya vive en este proyecto.
+-- Este script no lee, modifica ni borra ninguna otra tabla.
+--
+-- Cómo conectarlo:
+-- 1. Pega este archivo en el SQL Editor de Supabase y ejecútalo.
+-- 2. Copia la URL del proyecto y la anon key (no la service_role) a .env.local:
+--      NEXT_PUBLIC_SUPABASE_URL=
+--      NEXT_PUBLIC_SUPABASE_ANON_KEY=
+-- 3. Reinicia el sitio. Si esas variables existen, el contenido sale de aquí.
+--    Si faltan, el sitio sigue con el contenido local del repositorio.
+--
+-- Antes de publicar la anon key, activa RLS en las tablas del cotizador.
+-- La anon key viaja en el navegador y solo debe poder leer lo que este script permite.
+
+create table if not exists public.bw_collections (
+  slug text primary key,
+  name text not null,
+  summary text not null,
+  image_url text not null,
+  sort_order integer not null default 0,
+  published boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.bw_models (
+  slug text primary key,
+  collection_slug text not null references public.bw_collections (slug),
+  name text not null,
+  sort_order integer not null default 0,
+  published boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.bw_projects (
+  slug text primary key,
+  title text not null,
+  summary text not null default '',
+  image_url text,
+  location text,
+  sort_order integer not null default 0,
+  published boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.bw_gallery_items (
+  slug text primary key,
+  title text not null,
+  image_url text not null,
+  collection_slug text references public.bw_collections (slug),
+  sort_order integer not null default 0,
+  published boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.bw_leads (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  email text not null,
+  project_type text,
+  message text not null,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.bw_atelier (
+  id integer primary key default 1 check (id = 1),
+  company text not null,
+  address_line_1 text not null,
+  address_line_2 text not null,
+  phone text not null,
+  phone_href text not null,
+  email_europe text not null,
+  email_latam text not null,
+  tagline text not null
+);
+
+alter table public.bw_collections enable row level security;
+alter table public.bw_models enable row level security;
+alter table public.bw_projects enable row level security;
+alter table public.bw_gallery_items enable row level security;
+alter table public.bw_leads enable row level security;
+alter table public.bw_atelier enable row level security;
+
+grant select on public.bw_collections, public.bw_models, public.bw_projects, public.bw_gallery_items, public.bw_atelier to anon, authenticated;
+grant insert on public.bw_leads to anon, authenticated;
+
+drop policy if exists "bw_collections_public_read" on public.bw_collections;
+create policy "bw_collections_public_read" on public.bw_collections for select to anon, authenticated using (published = true);
+
+drop policy if exists "bw_models_public_read" on public.bw_models;
+create policy "bw_models_public_read" on public.bw_models for select to anon, authenticated using (published = true);
+
+drop policy if exists "bw_projects_public_read" on public.bw_projects;
+create policy "bw_projects_public_read" on public.bw_projects for select to anon, authenticated using (published = true);
+
+drop policy if exists "bw_gallery_public_read" on public.bw_gallery_items;
+create policy "bw_gallery_public_read" on public.bw_gallery_items for select to anon, authenticated using (published = true);
+
+drop policy if exists "bw_atelier_public_read" on public.bw_atelier;
+create policy "bw_atelier_public_read" on public.bw_atelier for select to anon, authenticated using (true);
+
+drop policy if exists "bw_leads_public_insert" on public.bw_leads;
+create policy "bw_leads_public_insert" on public.bw_leads for insert to anon, authenticated with check (true);
+
+insert into public.bw_collections (slug, name, summary, image_url, sort_order)
+values
+  ('insignia', 'Insignia', 'Cocinas de autor en madera maciza, latón y relieves artesanales.', '/images/collection-insignia.jpg', 1),
+  ('esenciales', 'Esenciales', 'Mobiliario de cocina minimalista de líneas puras y sistema gola.', '/images/collection-esenciales.jpg', 2),
+  ('clasicas', 'Clásicas', 'Cocinas enmarcadas que reinterpretan la carpintería tradicional.', '/images/collection-clasicas.jpg', 3)
+on conflict (slug) do nothing;
+
+insert into public.bw_models (slug, collection_slug, name, sort_order)
+values
+  ('zura', 'insignia', 'Zura', 1),
+  ('arima', 'insignia', 'Arima', 2),
+  ('ferro', 'insignia', 'Ferro', 3),
+  ('oreka', 'insignia', 'Oreka', 4),
+  ('ondas', 'insignia', 'Ondas', 5),
+  ('aran', 'insignia', 'Arán', 6),
+  ('nemi', 'esenciales', 'Nemi', 1),
+  ('addi', 'esenciales', 'Addi', 2),
+  ('lua', 'clasicas', 'Lua', 1),
+  ('siena', 'clasicas', 'Siena', 2),
+  ('alma', 'clasicas', 'Alma', 3),
+  ('naroa', 'clasicas', 'Naroa', 4)
+on conflict (slug) do nothing;
+
+insert into public.bw_atelier (
+  id, company, address_line_1, address_line_2, phone, phone_href, email_europe, email_latam, tagline
+)
+values (
+  1,
+  'BASQUE WOOD & Design S.L.',
+  'Ctra. Ansoáin, 17',
+  'Ansoáin, 31013 Navarra, España',
+  '+34 948 468541',
+  'tel:+34948468541',
+  'proyectos@basquewood.eu',
+  'latam@basquewood.eu',
+  'Cocinas de madera a medida desde el corazón del País Vasco y Navarra. Diseño contemporáneo y oficio artesanal.'
+)
+on conflict (id) do nothing;
