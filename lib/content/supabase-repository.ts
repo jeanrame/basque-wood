@@ -21,6 +21,9 @@ type ModelRow = {
   slug: string;
   collection_slug: string;
   name: string;
+  summary: string;
+  headline: string;
+  image_url: string;
   sort_order: number;
 };
 
@@ -83,6 +86,9 @@ function mapModel(row: ModelRow): KitchenModel {
     slug: row.slug,
     collectionSlug: row.collection_slug,
     name: row.name,
+    summary: row.summary,
+    headline: row.headline,
+    imageUrl: row.image_url,
     sortOrder: row.sort_order,
   };
 }
@@ -117,7 +123,7 @@ export function createSupabaseRepository(url: string, anonKey: string): ContentR
     async listModels(collectionSlug?: string) {
       let query = db
         .from("bw_models")
-        .select("slug, collection_slug, name, sort_order")
+        .select("slug, collection_slug, name, summary, headline, image_url, sort_order")
         .eq("published", true)
         .order("sort_order");
       if (collectionSlug) query = query.eq("collection_slug", collectionSlug);

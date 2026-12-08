@@ -1,6 +1,6 @@
 import { appendFile, mkdir } from "node:fs/promises";
 import path from "node:path";
-import { atelier, collections, models } from "@/lib/content/seed";
+import { atelier, collections, gallery, models } from "@/lib/content/seed";
 import type {
   Collection,
   ContentRepository,
@@ -30,7 +30,7 @@ export function createLocalRepository(): ContentRepository {
       return [];
     },
     async listGallery() {
-      return [];
+      return byOrder(gallery);
     },
     async getAtelier() {
       return atelier;

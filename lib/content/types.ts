@@ -10,6 +10,9 @@ export type KitchenModel = {
   slug: string;
   collectionSlug: string;
   name: string;
+  summary: string;
+  headline: string;
+  imageUrl: string;
   sortOrder: number;
 };
 

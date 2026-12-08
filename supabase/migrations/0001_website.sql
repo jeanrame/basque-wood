@@ -27,6 +27,9 @@ create table if not exists public.bw_models (
   slug text primary key,
   collection_slug text not null references public.bw_collections (slug),
   name text not null,
+  summary text not null default '',
+  headline text not null default '',
+  image_url text not null default '',
   sort_order integer not null default 0,
   published boolean not null default true,
   created_at timestamptz not null default now()
@@ -109,20 +112,32 @@ values
   ('clasicas', 'Clásicas', 'Cocinas enmarcadas que reinterpretan la carpintería tradicional.', '/images/collection-clasicas.jpg', 3)
 on conflict (slug) do nothing;
 
-insert into public.bw_models (slug, collection_slug, name, sort_order)
+insert into public.bw_models (slug, collection_slug, name, summary, headline, image_url, sort_order)
 values
-  ('zura', 'insignia', 'Zura', 1),
-  ('arima', 'insignia', 'Arima', 2),
-  ('ferro', 'insignia', 'Ferro', 3),
-  ('oreka', 'insignia', 'Oreka', 4),
-  ('ondas', 'insignia', 'Ondas', 5),
-  ('aran', 'insignia', 'Arán', 6),
-  ('nemi', 'esenciales', 'Nemi', 1),
-  ('addi', 'esenciales', 'Addi', 2),
-  ('lua', 'clasicas', 'Lua', 1),
-  ('siena', 'clasicas', 'Siena', 2),
-  ('alma', 'clasicas', 'Alma', 3),
-  ('naroa', 'clasicas', 'Naroa', 4)
+  ('zura', 'insignia', 'Zura', 'La madera y su historia como protagonistas.', 'Donde la madera cobra vida y el diseño trasciende el tiempo.', '/images/collection-insignia.jpg', 1),
+  ('arima', 'insignia', 'Arima', 'Modelo de la colección Insignia.', '', '/images/collection-insignia.jpg', 2),
+  ('ferro', 'insignia', 'Ferro', 'Modelo de la colección Insignia.', '', '/images/collection-insignia.jpg', 3),
+  ('oreka', 'insignia', 'Oreka', 'Modelo de la colección Insignia.', '', '/images/collection-insignia.jpg', 4),
+  ('ondas', 'insignia', 'Ondas', 'Modelo de la colección Insignia.', '', '/images/collection-insignia.jpg', 5),
+  ('aran', 'insignia', 'Arán', 'Modelo de la colección Insignia.', '', '/images/collection-insignia.jpg', 6),
+  ('nemi', 'esenciales', 'Nemi', 'Modelo de la colección Esenciales.', '', '/images/collection-esenciales.jpg', 1),
+  ('addi', 'esenciales', 'Addi', 'Modelo de la colección Esenciales.', '', '/images/collection-esenciales.jpg', 2),
+  ('lua', 'clasicas', 'Lua', 'Modelo de la colección Clásicas.', '', '/images/collection-clasicas.jpg', 1),
+  ('siena', 'clasicas', 'Siena', 'Modelo de la colección Clásicas.', '', '/images/collection-clasicas.jpg', 2),
+  ('alma', 'clasicas', 'Alma', 'Modelo de la colección Clásicas.', '', '/images/collection-clasicas.jpg', 3),
+  ('naroa', 'clasicas', 'Naroa', 'Modelo de la colección Clásicas.', '', '/images/collection-clasicas.jpg', 4)
+on conflict (slug) do nothing;
+
+insert into public.bw_gallery_items (slug, title, image_url, collection_slug, sort_order)
+values
+  ('insignia', 'Insignia', '/images/collection-insignia.jpg', 'insignia', 1),
+  ('madera-natural', 'Madera natural', '/images/material-wood.jpg', null, 2),
+  ('esenciales', 'Esenciales', '/images/collection-esenciales.jpg', 'esenciales', 3),
+  ('lacas', 'Lacas tacto seda', '/images/material-lacquer.jpg', null, 4),
+  ('oficio', 'Oficio', '/images/philosophy-wood.jpg', null, 5),
+  ('clasicas', 'Clásicas', '/images/collection-clasicas.jpg', 'clasicas', 6),
+  ('recuperadas', 'Maderas recuperadas', '/images/material-reclaimed.jpg', null, 7),
+  ('laton', 'Latón patinado', '/images/material-brass.jpg', null, 8)
 on conflict (slug) do nothing;
 
 insert into public.bw_atelier (

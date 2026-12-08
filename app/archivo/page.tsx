@@ -1,31 +1,34 @@
 import type { Metadata } from "next";
-import { listGallery, listProjects } from "@/lib/content";
+import Image from "next/image";
+import Link from "next/link";
+import { listGallery } from "@/lib/content";
 
 export const metadata: Metadata = { title: "Archivo" };
 
 export default async function ArchivePage() {
-  const [gallery, projects] = await Promise.all([listGallery(), listProjects()]);
-  const isEmpty = gallery.length === 0 && projects.length === 0;
+  const gallery = await listGallery();
 
   return (
-    <main className="interior">
-      <p className="eyebrow">Basque Wood / Archivo</p>
-      <h1>Archivo</h1>
-      {isEmpty ? (
-        <p className="empty">
-          Las piezas y los proyectos publicados aparecerán aquí cuando estén en el contenido del
-          sitio.
-        </p>
-      ) : (
-        <ul className="model-list">
-          {projects.map((project) => (
-            <li key={project.slug}>{project.title}</li>
-          ))}
-          {gallery.map((item) => (
-            <li key={item.slug}>{item.title}</li>
-          ))}
-        </ul>
-      )}
+    <main>
+      <section className="interior tight">
+        <p className="eyebrow">Basque Wood / Archivo</p>
+        <h1 className="display">Archivo</h1>
+        <p className="lede">Materiales, colecciones y detalles del oficio.</p>
+      </section>
+      <section className="mosaic">
+        {gallery.map((item, index) => (
+          <figure key={item.slug} className={index % 5 === 0 ? "mosaic-wide" : undefined}>
+            <Image src={item.imageUrl} alt={item.title} width={900} height={640} />
+            <figcaption>{item.title}</figcaption>
+          </figure>
+        ))}
+      </section>
+      <section className="closing">
+        <h2>Tu forma de vivir, nuestro punto de partida.</h2>
+        <Link className="button button-dark" href="/contacto">
+          Hablemos de tu proyecto →
+        </Link>
+      </section>
     </main>
   );
 }
