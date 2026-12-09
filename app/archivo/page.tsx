@@ -2,8 +2,13 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { listGallery } from "@/lib/content";
+import { pageMeta, photoAlt } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Archivo" };
+export const metadata = pageMeta(
+  "Archivo",
+  "Archivo de materiales, colecciones y detalles de ebanistería de Basque Wood.",
+  "/archivo",
+);
 
 export default async function ArchivePage() {
   const gallery = await listGallery();
@@ -21,7 +26,12 @@ export default async function ArchivePage() {
             key={item.slug}
             className={index < 6 ? `mosaic-slot mosaic-slot-${index + 1}` : "mosaic-rest"}
           >
-            <Image src={item.imageUrl} alt={item.title} width={900} height={640} />
+            <Image
+              src={item.imageUrl}
+              alt={photoAlt(item.imageAlt, item.title)}
+              width={900}
+              height={640}
+            />
             <figcaption>{item.title}</figcaption>
           </figure>
         ))}

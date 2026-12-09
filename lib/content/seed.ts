@@ -16,22 +16,25 @@ export const collections: Collection[] = [
   {
     slug: "insignia",
     name: "Insignia",
-    summary: "Cocinas de autor en madera maciza, latón y relieves artesanales.",
+    summary: "La expresión de nuestra identidad.",
     imageUrl: "/images/collection-insignia.jpg",
+    imageAlt: "Cocina Insignia de Basque Wood, en madera clara, con isla y puertas acanaladas.",
     sortOrder: 1,
   },
   {
     slug: "esenciales",
     name: "Esenciales",
-    summary: "Mobiliario de cocina minimalista de líneas puras y sistema gola.",
+    summary: "Lo esencial encuentra su lugar.",
     imageUrl: "/images/collection-esenciales.jpg",
+    imageAlt: "Cocina Esenciales de Basque Wood, de líneas simples y frente liso.",
     sortOrder: 2,
   },
   {
     slug: "clasicas",
     name: "Clásicas",
-    summary: "Cocinas enmarcadas que reinterpretan la carpintería tradicional.",
+    summary: "Una mirada que permanece.",
     imageUrl: "/images/collection-clasicas.jpg",
+    imageAlt: "Cocina Clásicas de Basque Wood, con marco de madera y composición tradicional.",
     sortOrder: 3,
   },
 ];
@@ -151,13 +154,32 @@ export const models: KitchenModel[] = [
   },
 ];
 
+const modelAlt: Record<string, string> = {
+  zura: "Cocina Zura de la colección Insignia, donde la madera es la protagonista.",
+  arima: "Cocina Arima de la colección Insignia, fabricada a medida por Basque Wood.",
+  ferro: "Cocina Ferro de la colección Insignia, con madera y detalle de ebanistería.",
+  oreka: "Cocina Oreka de la colección Insignia, de proporción equilibrada.",
+  ondas: "Cocina Ondas de la colección Insignia, con frente de ritmo vertical.",
+  aran: "Cocina Arán de la colección Insignia, en madera natural.",
+  nemi: "Cocina Nemi de la colección Esenciales, de líneas simples.",
+  addi: "Cocina Addi de la colección Esenciales, pensada para el día a día.",
+  lua: "Cocina Lua de la colección Clásicas, con marco de madera.",
+  siena: "Cocina Siena de la colección Clásicas, de composición tradicional.",
+  alma: "Cocina Alma de la colección Clásicas, hecha a medida.",
+  naroa: "Cocina Naroa de la colección Clásicas, en madera cálida.",
+};
+
+for (const model of models) {
+  model.imageAlt = modelAlt[model.slug] ?? `Cocina ${model.name} de Basque Wood.`;
+}
+
 export const gallery: GalleryItem[] = [
-  { slug: "insignia", title: "Insignia", imageUrl: insignia, collectionSlug: "insignia", sortOrder: 1 },
-  { slug: "madera-natural", title: "Madera natural", imageUrl: "/images/material-wood.jpg", collectionSlug: null, sortOrder: 2 },
-  { slug: "esenciales", title: "Esenciales", imageUrl: esenciales, collectionSlug: "esenciales", sortOrder: 3 },
-  { slug: "lacas", title: "Lacas tacto seda", imageUrl: "/images/material-lacquer.jpg", collectionSlug: null, sortOrder: 4 },
-  { slug: "oficio", title: "Oficio", imageUrl: "/images/philosophy-wood.jpg", collectionSlug: null, sortOrder: 5 },
-  { slug: "clasicas", title: "Clásicas", imageUrl: clasicas, collectionSlug: "clasicas", sortOrder: 6 },
-  { slug: "recuperadas", title: "Maderas recuperadas", imageUrl: "/images/material-reclaimed.jpg", collectionSlug: null, sortOrder: 7 },
-  { slug: "laton", title: "Latón patinado", imageUrl: "/images/material-brass.jpg", collectionSlug: null, sortOrder: 8 },
+  { slug: "insignia", title: "Insignia", imageUrl: insignia, imageAlt: "Cocina de la colección Insignia, con isla de madera y frente acanalado.", collectionSlug: "insignia", sortOrder: 1 },
+  { slug: "madera-natural", title: "Madera natural", imageUrl: "/images/material-wood.jpg", imageAlt: "Muestra de roble con veta natural, acabado de Basque Wood.", collectionSlug: null, sortOrder: 2 },
+  { slug: "esenciales", title: "Esenciales", imageUrl: esenciales, imageAlt: "Cocina de la colección Esenciales, de líneas simples y frente liso.", collectionSlug: "esenciales", sortOrder: 3 },
+  { slug: "lacas", title: "Lacas tacto seda", imageUrl: "/images/material-lacquer.jpg", imageAlt: "Muestra de laca tacto seda, acabado mate de Basque Wood.", collectionSlug: null, sortOrder: 4 },
+  { slug: "oficio", title: "Oficio", imageUrl: "/images/philosophy-wood.jpg", imageAlt: "Detalle de ebanistería y ensamble en madera.", collectionSlug: null, sortOrder: 5 },
+  { slug: "clasicas", title: "Clásicas", imageUrl: clasicas, imageAlt: "Cocina de la colección Clásicas, con marco de madera.", collectionSlug: "clasicas", sortOrder: 6 },
+  { slug: "recuperadas", title: "Maderas recuperadas", imageUrl: "/images/material-reclaimed.jpg", imageAlt: "Madera recuperada con marcas del tiempo, restaurada para una cocina.", collectionSlug: null, sortOrder: 7 },
+  { slug: "laton", title: "Latón patinado", imageUrl: "/images/material-brass.jpg", imageAlt: "Latón patinado a mano para islas y frentes de cocina.", collectionSlug: null, sortOrder: 8 },
 ];

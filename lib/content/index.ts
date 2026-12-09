@@ -3,36 +3,35 @@ import { cache } from "react";
 import { createLocalRepository } from "@/lib/content/local-repository";
 import { createSupabaseRepository } from "@/lib/content/supabase-repository";
 import type { ContentRepository, LeadInput } from "@/lib/content/types";
-
-function supabaseEnv() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
-  if (!url || !anonKey) return null;
-  return { url, anonKey };
-}
+import { supabaseEnv } from "@/lib/supabase/env";
 
 export function contentSource(): "local" | "supabase" {
-  return supabaseEnv() && !websiteTablesMissing ? "supabase" : "local";
+  return supabaseEnv() ? "supabase" : "local";
 }
-
-let websiteTablesMissing = false;
 
 function missingWebsiteTables(error: unknown) {
   const message = error instanceof Error ? error.message : String(error);
-  return message.includes("schema cache") || message.includes("Could not find the table");
+  return (
+    message.includes("schema cache") ||
+    message.includes("Could not find the table") ||
+    message.includes("image_alt")
+  );
 }
+
+let warnedAboutTables = false;
 
 function withLocalFallback(remote: ContentRepository, local: ContentRepository): ContentRepository {
   async function read<T>(load: (repository: ContentRepository) => Promise<T>) {
-    if (websiteTablesMissing) return load(local);
     try {
       return await load(remote);
     } catch (error) {
       if (!missingWebsiteTables(error)) throw error;
-      websiteTablesMissing = true;
-      console.warn(
-        "Las tablas bw_ no están en Supabase. El sitio usa el contenido local hasta que se ejecute supabase/migrations/0001_website.sql.",
-      );
+      if (!warnedAboutTables) {
+        warnedAboutTables = true;
+        console.warn(
+          "Las tablas bw_ no están en Supabase. El sitio usa el contenido local hasta que se ejecuten las migraciones.",
+        );
+      }
       return load(local);
     }
   }
@@ -45,16 +44,10 @@ function withLocalFallback(remote: ContentRepository, local: ContentRepository):
     listGallery: () => read((repository) => repository.listGallery()),
     getAtelier: () => read((repository) => repository.getAtelier()),
     async createLead(input) {
-      if (websiteTablesMissing) {
-        throw new Error(
-          "El mensaje no se pudo guardar. Las tablas del sitio todavía no están en Supabase.",
-        );
-      }
       try {
         await remote.createLead(input);
       } catch (error) {
         if (!missingWebsiteTables(error)) throw error;
-        websiteTablesMissing = true;
         throw new Error(
           "El mensaje no se pudo guardar. Las tablas del sitio todavía no están en Supabase.",
         );

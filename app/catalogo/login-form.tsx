@@ -6,10 +6,6 @@ import { loginToCatalog, type CatalogState } from "@/app/catalogo/actions";
 export function CatalogLoginForm() {
   const [state, action, pending] = useActionState(loginToCatalog, null as CatalogState);
 
-  if (state?.ok) {
-    return <p className="form-note">Acceso concedido. Ya puedes consultar el catálogo técnico.</p>;
-  }
-
   return (
     <form className="form" action={action}>
       <label className="field">

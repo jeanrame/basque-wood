@@ -1,39 +1,44 @@
 import { appendFile, mkdir } from "node:fs/promises";
 import path from "node:path";
-import { atelier, collections, gallery, models } from "@/lib/content/seed";
-import type {
-  Collection,
-  ContentRepository,
-  KitchenModel,
-  LeadInput,
-} from "@/lib/content/types";
+import { readLocalStore } from "@/lib/content/local-store";
+import type { ContentRepository, LeadInput } from "@/lib/content/types";
 
 function byOrder<T extends { sortOrder: number }>(items: T[]) {
   return [...items].sort((a, b) => a.sortOrder - b.sortOrder);
 }
 
+function isPublic(item: { published?: boolean }) {
+  return item.published !== false;
+}
+
 export function createLocalRepository(): ContentRepository {
   return {
     async listCollections() {
-      return byOrder(collections);
+      const store = await readLocalStore();
+      return byOrder(store.collections.filter(isPublic));
     },
     async getCollection(slug: string) {
-      return collections.find((collection) => collection.slug === slug) ?? null;
+      const store = await readLocalStore();
+      return store.collections.find((collection) => collection.slug === slug && isPublic(collection)) ?? null;
     },
     async listModels(collectionSlug?: string) {
-      const scoped = collectionSlug
-        ? models.filter((model) => model.collectionSlug === collectionSlug)
-        : models;
+      const store = await readLocalStore();
+      const scoped = store.models.filter(
+        (model) => isPublic(model) && (!collectionSlug || model.collectionSlug === collectionSlug),
+      );
       return byOrder(scoped);
     },
     async listProjects() {
-      return [];
+      const store = await readLocalStore();
+      return byOrder(store.projects.filter(isPublic));
     },
     async listGallery() {
-      return byOrder(gallery);
+      const store = await readLocalStore();
+      return byOrder(store.gallery.filter(isPublic));
     },
     async getAtelier() {
-      return atelier;
+      const store = await readLocalStore();
+      return store.atelier;
     },
     async createLead(input: LeadInput) {
       const file = path.join(process.cwd(), "data", "leads.jsonl");
@@ -46,5 +51,3 @@ export function createLocalRepository(): ContentRepository {
     },
   };
 }
-
-export type { Collection, KitchenModel };

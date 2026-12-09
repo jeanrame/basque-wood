@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
 import { ContactForm } from "@/app/contacto/contact-form";
 import { getAtelier } from "@/lib/content";
+import { pageMeta } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Contacto" };
+export const metadata: Metadata = pageMeta(
+  "Contacto",
+  "Escribe al atelier de Basque Wood en Ansoáin, Navarra. Cocinas de madera a medida.",
+  "/contacto",
+);
 
 export default async function ContactPage() {
   const atelier = await getAtelier();

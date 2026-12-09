@@ -3,7 +3,9 @@ export type Collection = {
   name: string;
   summary: string;
   imageUrl: string;
+  imageAlt?: string;
   sortOrder: number;
+  published?: boolean;
 };
 
 export type KitchenModel = {
@@ -13,7 +15,21 @@ export type KitchenModel = {
   summary: string;
   headline: string;
   imageUrl: string;
+  imageAlt?: string;
   sortOrder: number;
+  published?: boolean;
+};
+
+export type ModelImage = {
+  modelSlug: string;
+  imageUrl: string;
+  imageAlt?: string;
+  sortOrder: number;
+};
+
+export type EditorAccount = {
+  email: string;
+  createdAt: string;
 };
 
 export type Project = {
@@ -21,16 +37,34 @@ export type Project = {
   title: string;
   summary: string;
   imageUrl: string | null;
+  imageAlt?: string;
   location: string | null;
   sortOrder: number;
+  published?: boolean;
 };
 
 export type GalleryItem = {
   slug: string;
   title: string;
   imageUrl: string;
+  imageAlt?: string;
   collectionSlug: string | null;
   sortOrder: number;
+  published?: boolean;
+};
+
+export type LeadStatus = "new" | "contacted" | "qualified" | "closed";
+
+export type LeadRecord = {
+  id: string;
+  name: string;
+  email: string;
+  projectType: string;
+  roleDetail?: string;
+  region?: string;
+  message: string;
+  createdAt: string;
+  status: LeadStatus;
 };
 
 export type Atelier = {
@@ -48,6 +82,8 @@ export type LeadInput = {
   name: string;
   email: string;
   projectType: string;
+  roleDetail?: string;
+  region?: string;
   message: string;
 };
 

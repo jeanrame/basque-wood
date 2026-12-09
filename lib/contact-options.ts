@@ -1,0 +1,31 @@
+export const visitorRoles = [
+  "Particular",
+  "Arquitectura",
+  "Interiorismo",
+  "Distribuidor",
+  "Promotor",
+  "Otro",
+] as const;
+
+export const visitorRegions = [
+  "Andalucía",
+  "Aragón",
+  "Principado de Asturias",
+  "Illes Balears",
+  "Canarias",
+  "Cantabria",
+  "Castilla-La Mancha",
+  "Castilla y León",
+  "Cataluña",
+  "Comunitat Valenciana",
+  "Extremadura",
+  "Galicia",
+  "Comunidad de Madrid",
+  "Región de Murcia",
+  "Comunidad Foral de Navarra",
+  "País Vasco",
+  "La Rioja",
+  "Ceuta",
+  "Melilla",
+  "Fuera de España",
+] as const;

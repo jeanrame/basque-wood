@@ -2,8 +2,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { JsonLd } from "@/components/json-ld";
 import { getCollection, listModels } from "@/lib/content";
-import { finishFamilies } from "@/lib/catalog";
+import { listModelImages } from "@/lib/content/model-images";
+import { finishesCatalogUrl } from "@/lib/catalogs";
+import { pageMeta, photoAlt } from "@/lib/site";
 
 type PageProps = { params: Promise<{ slug: string; model: string }> };
 
@@ -11,7 +14,16 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { slug, model: modelSlug } = await params;
   const models = await listModels(slug);
   const model = models.find((item) => item.slug === modelSlug);
-  return { title: model?.name ?? "Modelo" };
+  const collection = await getCollection(slug);
+  if (!model) return { title: "Modelo" };
+  const description =
+    model.headline || model.summary || `Cocina ${model.name} de la colección ${collection?.name ?? ""}.`;
+  return pageMeta(
+    `${model.name}, cocina de madera`,
+    `${description} Ficha de ${model.name}, Basque Wood.`,
+    `/colecciones/${slug}/${model.slug}`,
+    model.imageUrl,
+  );
 }
 
 export default async function ModelPage({ params }: PageProps) {
@@ -22,11 +34,38 @@ export default async function ModelPage({ params }: PageProps) {
   if (!collection || !model) notFound();
   const siblings = models.filter((item) => item.slug !== model.slug);
   const pendingCopy = model.summary.startsWith("Modelo de la colección");
-  const shots = [
-    { label: "01  /  Vista de cocina", src: model.imageUrl, wide: true },
-    { label: "02  /  La veta, protagonista", src: "/images/material-wood.jpg", wide: false },
-    { label: "03  /  El valor del encuentro", src: "/images/philosophy-wood.jpg", wide: false },
-  ];
+  const extras = (await listModelImages(model.slug)).filter((image) => image.imageUrl !== model.imageUrl);
+  const shots =
+    extras.length > 0
+      ? [
+          {
+            label: "01  /  Vista de cocina",
+            src: model.imageUrl,
+            alt: photoAlt(model.imageAlt, `Vista de la cocina ${model.name}`),
+          },
+          ...extras.map((image, index) => ({
+            label: `${String(index + 2).padStart(2, "0")}  /  ${image.imageAlt?.trim() || "Detalle"}`,
+            src: image.imageUrl,
+            alt: photoAlt(image.imageAlt, `Detalle de la cocina ${model.name}`),
+          })),
+        ]
+      : [
+          {
+            label: "01  /  Vista de cocina",
+            src: model.imageUrl,
+            alt: photoAlt(model.imageAlt, `Vista de la cocina ${model.name}`),
+          },
+          {
+            label: "02  /  La veta, protagonista",
+            src: "/images/material-wood.jpg",
+            alt: `Veta de madera del modelo ${model.name}.`,
+          },
+          {
+            label: "03  /  El valor del encuentro",
+            src: "/images/philosophy-wood.jpg",
+            alt: `Detalle de ebanistería del modelo ${model.name}.`,
+          },
+        ];
 
   return (
     <main>
@@ -45,7 +84,14 @@ export default async function ModelPage({ params }: PageProps) {
             Consultar sobre {model.name} →
           </Link>
         </div>
-        <Image src={model.imageUrl} alt="" width={662} height={720} className="portrait" priority />
+        <Image
+          src={model.imageUrl}
+          alt={photoAlt(model.imageAlt, `Cocina ${model.name} de la colección ${collection.name}`)}
+          width={662}
+          height={720}
+          className="portrait"
+          priority
+        />
       </section>
 
       <section className="story">
@@ -64,39 +110,53 @@ export default async function ModelPage({ params }: PageProps) {
           {model.name} / Cocina y detalles
         </p>
         <figure className="detail-wide">
-          <Image src={shots[0].src} alt="" width={1336} height={500} />
+          <Image src={shots[0].src} alt={shots[0].alt} width={1336} height={500} />
           <figcaption>{shots[0].label}</figcaption>
         </figure>
         <div className="detail-pair">
           {shots.slice(1).map((shot) => (
             <figure key={shot.label}>
-              <Image src={shot.src} alt="" width={652} height={400} />
+              <Image src={shot.src} alt={shot.alt} width={652} height={400} />
               <figcaption>{shot.label}</figcaption>
             </figure>
           ))}
         </div>
       </section>
 
-      {model.slug === "arima" ? (
-        <section className="section finishes">
-          {finishFamilies.map((family) => (
-            <div key={family.name}>
-              <p className="section-label">{family.name}</p>
-              <ul>
-                {family.items.map((item) => (
-                  <li key={item.name}>
-                    <span>{item.name}</span>
-                    <span className="finish-code">{item.code}</span>
-                    <span>
-                      {item.references} {item.references === 1 ? "referencia" : "referencias"}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </section>
-      ) : null}
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            { "@type": "ListItem", position: 1, name: "Inicio", item: "/" },
+            { "@type": "ListItem", position: 2, name: "Colecciones", item: "/colecciones" },
+            {
+              "@type": "ListItem",
+              position: 3,
+              name: collection.name,
+              item: `/colecciones/${collection.slug}`,
+            },
+            {
+              "@type": "ListItem",
+              position: 4,
+              name: model.name,
+              item: `/colecciones/${collection.slug}/${model.slug}`,
+            },
+          ],
+        }}
+      />
+      <section className="section finishes">
+        <h2>Acabados de esta cocina</h2>
+        <p className="lede">Las referencias de lacas y rechapados están en el catálogo de acabados.</p>
+        <a className="button button-line" href={finishesCatalogUrl}>
+          Abrir catálogo de acabados →
+        </a>
+        <iframe
+          className="catalog-frame"
+          title={`Catálogo de acabados para ${model.name}`}
+          src={finishesCatalogUrl}
+        />
+      </section>
 
       <section className="section">
         <h2 className="follow">Sigue explorando {collection.name}.</h2>

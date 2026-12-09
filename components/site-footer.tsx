@@ -11,11 +11,11 @@ export async function SiteFooter() {
   return (
     <footer className="site-footer">
       <div className="footer-brand">
-        <Image src="/images/mark.png" alt="" width={151} height={61} className="mark" />
+        <Image src="/images/mark.png" alt="Símbolo de Basque Wood" width={151} height={61} className="mark" />
         <Link href="/" aria-label="Basque Wood, inicio">
           <Image
             src="/images/wordmark.svg"
-            alt=""
+            alt="Basque Wood"
             width={300}
             height={31}
             className="wordmark"
@@ -31,7 +31,8 @@ export async function SiteFooter() {
               {item.label}
             </Link>
           ))}
-          <Link href="/catalogo">Catálogo</Link>
+          <Link href="/catalogo">Distribuidores</Link>
+          <Link href="/admin">Edición</Link>
         </div>
       </div>
       <div>

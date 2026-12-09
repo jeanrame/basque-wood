@@ -1,0 +1,55 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { DeleteButton } from "@/components/admin/delete-button";
+import { EditorForm } from "@/components/admin/editor-form";
+import { ImageFields } from "@/components/admin/image-fields";
+import { saveProjectAction } from "@/app/admin/content-actions";
+import { editorProjects } from "@/lib/cms/content";
+
+type PageProps = { params: Promise<{ slug: string }>; searchParams: Promise<{ error?: string }> };
+
+export const metadata: Metadata = { title: "Proyecto" };
+
+export default async function EditProjectPage({ params, searchParams }: PageProps) {
+  const { slug } = await params;
+  const { error } = await searchParams;
+  const isNew = slug === "nueva";
+  const current = isNew ? null : (await editorProjects()).find((item) => item.slug === slug);
+  if (!isNew && !current) notFound();
+
+  return (
+    <>
+      <Link className="cms-back" href="/admin/proyectos">
+        Volver a proyectos
+      </Link>
+      <h1>{current ? current.title : "Nuevo proyecto"}</h1>
+      {error ? <p className="form-note">{error}</p> : null}
+      <EditorForm action={saveProjectAction}>
+        {current ? <input type="hidden" name="slug" value={current.slug} /> : null}
+        <label className="field">
+          <span>Título</span>
+          <input name="title" defaultValue={current?.title ?? ""} required />
+        </label>
+        <label className="field">
+          <span>Resumen</span>
+          <textarea name="summary" defaultValue={current?.summary ?? ""} />
+        </label>
+        <label className="field">
+          <span>Lugar</span>
+          <input name="location" defaultValue={current?.location ?? ""} />
+        </label>
+        <ImageFields url={current?.imageUrl} alt={current?.imageAlt} />
+        <label className="field">
+          <span>Orden</span>
+          <input name="sortOrder" type="number" defaultValue={current?.sortOrder ?? 0} />
+        </label>
+        <label className="field cms-check">
+          <input type="checkbox" name="published" defaultChecked={current?.published !== false} />
+          <span>Visible en la web</span>
+        </label>
+      </EditorForm>
+      {current ? <DeleteButton kind="project" slug={current.slug} /> : null}
+    </>
+  );
+}

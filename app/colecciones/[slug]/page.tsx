@@ -2,14 +2,22 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { JsonLd } from "@/components/json-ld";
 import { getCollection, listModels } from "@/lib/content";
+import { pageMeta, photoAlt } from "@/lib/site";
 
 type PageProps = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const collection = await getCollection(slug);
-  return { title: collection?.name ?? "Colección" };
+  if (!collection) return { title: "Colección" };
+  return pageMeta(
+    `Colección ${collection.name}`,
+    `${collection.summary} Cocinas de madera de la colección ${collection.name}, Basque Wood.`,
+    `/colecciones/${collection.slug}`,
+    collection.imageUrl,
+  );
 }
 
 export default async function CollectionPage({ params }: PageProps) {
@@ -20,6 +28,17 @@ export default async function CollectionPage({ params }: PageProps) {
 
   return (
     <main>
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            { "@type": "ListItem", position: 1, name: "Inicio", item: "/" },
+            { "@type": "ListItem", position: 2, name: "Colecciones", item: "/colecciones" },
+            { "@type": "ListItem", position: 3, name: collection.name, item: `/colecciones/${collection.slug}` },
+          ],
+        }}
+      />
       <section className="split">
         <div>
           <Link className="button button-line back" href="/colecciones">
@@ -32,7 +51,7 @@ export default async function CollectionPage({ params }: PageProps) {
         </div>
         <Image
           src={collection.imageUrl}
-          alt=""
+          alt={photoAlt(collection.imageAlt, `Cocina de la colección ${collection.name}`)}
           width={672}
           height={470}
           className="portrait"
@@ -45,7 +64,12 @@ export default async function CollectionPage({ params }: PageProps) {
         <div className="model-grid">
           {models.map((model) => (
             <article key={model.slug} className="model-card">
-              <Image src={model.imageUrl} alt="" width={652} height={400} />
+              <Image
+                src={model.imageUrl}
+                alt={photoAlt(model.imageAlt, `Cocina ${model.name} de la colección ${collection.name}`)}
+                width={652}
+                height={400}
+              />
               <h2>{model.name}</h2>
               <p>{model.summary}</p>
               <Link className="button button-card" href={`/colecciones/${collection.slug}/${model.slug}`}>

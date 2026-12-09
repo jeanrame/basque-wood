@@ -1,0 +1,481 @@
+import "server-only";
+import { readLocalLeads, readLocalStore, updateLocalLeadStatus, writeLocalStore } from "@/lib/content/local-store";
+import type {
+  Atelier,
+  Collection,
+  GalleryItem,
+  EditorAccount,
+  KitchenModel,
+  LeadRecord,
+  LeadStatus,
+  ModelImage,
+  Project,
+} from "@/lib/content/types";
+import { requireEditor } from "@/lib/cms/session";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+function byOrder<T extends { sortOrder: number }>(items: T[]) {
+  return [...items].sort((a, b) => a.sortOrder - b.sortOrder);
+}
+
+function humanize(message: string) {
+  if (message.includes("row-level security") || message.includes("permission denied")) {
+    return "Supabase rechazó el cambio. El correo tiene que estar en la tabla bw_editors.";
+  }
+  if (message.includes("schema cache") || message.includes("Could not find the table")) {
+    return "Las tablas del sitio no están en Supabase. Ejecuta las migraciones 0001, 0002, 0003 y 0004.";
+  }
+  if (message.includes("bw_model_images") || message.includes("Bucket not found")) {
+    return "Falta la galería o el bucket de fotos. Ejecuta supabase/migrations/0004_storage_and_editors.sql.";
+  }
+  return `No se pudo guardar. ${message}`;
+}
+
+async function editorDb() {
+  const session = await requireEditor();
+  if (session.mode === "local") return null;
+  return createSupabaseServerClient();
+}
+
+export async function editorCollections() {
+  const db = await editorDb();
+  if (!db) return byOrder((await readLocalStore()).collections);
+  const { data, error } = await db
+    .from("bw_collections")
+    .select("slug, name, summary, image_url, image_alt, sort_order, published")
+    .order("sort_order");
+  if (error) throw new Error(humanize(error.message));
+  return (data ?? []).map(
+    (row): Collection => ({
+      slug: row.slug,
+      name: row.name,
+      summary: row.summary,
+      imageUrl: row.image_url,
+      imageAlt: row.image_alt ?? "",
+      sortOrder: row.sort_order,
+      published: row.published,
+    }),
+  );
+}
+
+export async function editorModels() {
+  const db = await editorDb();
+  if (!db) return byOrder((await readLocalStore()).models);
+  const { data, error } = await db
+    .from("bw_models")
+    .select("slug, collection_slug, name, summary, headline, image_url, image_alt, sort_order, published")
+    .order("sort_order");
+  if (error) throw new Error(humanize(error.message));
+  return (data ?? []).map(
+    (row): KitchenModel => ({
+      slug: row.slug,
+      collectionSlug: row.collection_slug,
+      name: row.name,
+      summary: row.summary,
+      headline: row.headline,
+      imageUrl: row.image_url,
+      imageAlt: row.image_alt ?? "",
+      sortOrder: row.sort_order,
+      published: row.published,
+    }),
+  );
+}
+
+export async function editorProjects() {
+  const db = await editorDb();
+  if (!db) return byOrder((await readLocalStore()).projects);
+  const { data, error } = await db
+    .from("bw_projects")
+    .select("slug, title, summary, image_url, image_alt, location, sort_order, published")
+    .order("sort_order");
+  if (error) throw new Error(humanize(error.message));
+  return (data ?? []).map(
+    (row): Project => ({
+      slug: row.slug,
+      title: row.title,
+      summary: row.summary,
+      imageUrl: row.image_url,
+      imageAlt: row.image_alt ?? "",
+      location: row.location,
+      sortOrder: row.sort_order,
+      published: row.published,
+    }),
+  );
+}
+
+export async function editorGallery() {
+  const db = await editorDb();
+  if (!db) return byOrder((await readLocalStore()).gallery);
+  const { data, error } = await db
+    .from("bw_gallery_items")
+    .select("slug, title, image_url, image_alt, collection_slug, sort_order, published")
+    .order("sort_order");
+  if (error) throw new Error(humanize(error.message));
+  return (data ?? []).map(
+    (row): GalleryItem => ({
+      slug: row.slug,
+      title: row.title,
+      imageUrl: row.image_url,
+      imageAlt: row.image_alt ?? "",
+      collectionSlug: row.collection_slug,
+      sortOrder: row.sort_order,
+      published: row.published,
+    }),
+  );
+}
+
+export async function editorAtelier() {
+  const db = await editorDb();
+  if (!db) return (await readLocalStore()).atelier;
+  const { data, error } = await db
+    .from("bw_atelier")
+    .select("company, address_line_1, address_line_2, phone, phone_href, email_europe, email_latam, tagline")
+    .eq("id", 1)
+    .single();
+  if (error) throw new Error(humanize(error.message));
+  return {
+    company: data.company,
+    addressLine1: data.address_line_1,
+    addressLine2: data.address_line_2,
+    phone: data.phone,
+    phoneHref: data.phone_href,
+    emailEurope: data.email_europe,
+    emailLatam: data.email_latam,
+    tagline: data.tagline,
+  } satisfies Atelier;
+}
+
+const statuses = new Set<LeadStatus>(["new", "contacted", "qualified", "closed"]);
+
+function asStatus(value: unknown): LeadStatus {
+  return typeof value === "string" && statuses.has(value as LeadStatus) ? (value as LeadStatus) : "new";
+}
+
+export async function editorLeads(): Promise<LeadRecord[]> {
+  const db = await editorDb();
+  if (!db) return readLocalLeads();
+  const withStatus = await db
+    .from("bw_leads")
+    .select("id, name, email, project_type, role_detail, region, message, created_at, status")
+    .order("created_at", { ascending: false });
+  const result = withStatus.error?.message.includes("status")
+    ? await db
+        .from("bw_leads")
+        .select("id, name, email, project_type, message, created_at")
+        .order("created_at", { ascending: false })
+    : withStatus;
+  if (result.error) throw new Error(humanize(result.error.message));
+  return (result.data ?? []).map((row) => ({
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    projectType: row.project_type ?? "",
+    roleDetail: (row as { role_detail?: string | null }).role_detail ?? "",
+    region: (row as { region?: string | null }).region ?? "",
+    message: row.message,
+    createdAt: row.created_at,
+    status: asStatus("status" in row ? row.status : "new"),
+  }));
+}
+
+export async function setLeadStatus(id: string, status: LeadStatus) {
+  const db = await editorDb();
+  if (!db) {
+    await updateLocalLeadStatus(id, status);
+    return;
+  }
+  const { error } = await db.from("bw_leads").update({ status }).eq("id", id);
+  if (error) throw new Error(humanize(error.message));
+}
+
+export async function saveCollection(record: Collection) {
+  const db = await editorDb();
+  if (!db) {
+    const store = await readLocalStore();
+    const index = store.collections.findIndex((item) => item.slug === record.slug);
+    if (index >= 0) store.collections[index] = record;
+    else store.collections.push(record);
+    await writeLocalStore(store);
+    return;
+  }
+  const { error } = await db.from("bw_collections").upsert({
+    slug: record.slug,
+    name: record.name,
+    summary: record.summary,
+    image_url: record.imageUrl,
+    image_alt: record.imageAlt ?? "",
+    sort_order: record.sortOrder,
+    published: record.published !== false,
+  });
+  if (error) throw new Error(humanize(error.message));
+}
+
+export async function deleteCollection(slug: string) {
+  const models = await editorModels();
+  const used = models.filter((model) => model.collectionSlug === slug);
+  if (used.length > 0) {
+    throw new Error(`Hay modelos en esta colección: ${used.map((model) => model.name).join(", ")}.`);
+  }
+  const db = await editorDb();
+  if (!db) {
+    const store = await readLocalStore();
+    store.collections = store.collections.filter((item) => item.slug !== slug);
+    store.gallery = store.gallery.map((item) =>
+      item.collectionSlug === slug ? { ...item, collectionSlug: null } : item,
+    );
+    await writeLocalStore(store);
+    return;
+  }
+  const { error } = await db.from("bw_collections").delete().eq("slug", slug);
+  if (error) throw new Error(humanize(error.message));
+}
+
+export async function saveModel(record: KitchenModel) {
+  const db = await editorDb();
+  if (!db) {
+    const store = await readLocalStore();
+    const index = store.models.findIndex((item) => item.slug === record.slug);
+    if (index >= 0) store.models[index] = record;
+    else store.models.push(record);
+    await writeLocalStore(store);
+    return;
+  }
+  const { error } = await db.from("bw_models").upsert({
+    slug: record.slug,
+    collection_slug: record.collectionSlug,
+    name: record.name,
+    summary: record.summary,
+    headline: record.headline,
+    image_url: record.imageUrl,
+    image_alt: record.imageAlt ?? "",
+    sort_order: record.sortOrder,
+    published: record.published !== false,
+  });
+  if (error) throw new Error(humanize(error.message));
+}
+
+export async function deleteModel(slug: string) {
+  const db = await editorDb();
+  if (!db) {
+    const store = await readLocalStore();
+    store.models = store.models.filter((item) => item.slug !== slug);
+    store.modelImages = store.modelImages.filter((item) => item.modelSlug !== slug);
+    await writeLocalStore(store);
+    return;
+  }
+  const { error } = await db.from("bw_models").delete().eq("slug", slug);
+  if (error) throw new Error(humanize(error.message));
+}
+
+export async function saveProject(record: Project) {
+  const db = await editorDb();
+  if (!db) {
+    const store = await readLocalStore();
+    const index = store.projects.findIndex((item) => item.slug === record.slug);
+    if (index >= 0) store.projects[index] = record;
+    else store.projects.push(record);
+    await writeLocalStore(store);
+    return;
+  }
+  const { error } = await db.from("bw_projects").upsert({
+    slug: record.slug,
+    title: record.title,
+    summary: record.summary,
+    image_url: record.imageUrl,
+    image_alt: record.imageAlt ?? "",
+    location: record.location,
+    sort_order: record.sortOrder,
+    published: record.published !== false,
+  });
+  if (error) throw new Error(humanize(error.message));
+}
+
+export async function deleteProject(slug: string) {
+  const db = await editorDb();
+  if (!db) {
+    const store = await readLocalStore();
+    store.projects = store.projects.filter((item) => item.slug !== slug);
+    await writeLocalStore(store);
+    return;
+  }
+  const { error } = await db.from("bw_projects").delete().eq("slug", slug);
+  if (error) throw new Error(humanize(error.message));
+}
+
+export async function saveGalleryItem(record: GalleryItem) {
+  const db = await editorDb();
+  if (!db) {
+    const store = await readLocalStore();
+    const index = store.gallery.findIndex((item) => item.slug === record.slug);
+    if (index >= 0) store.gallery[index] = record;
+    else store.gallery.push(record);
+    await writeLocalStore(store);
+    return;
+  }
+  const { error } = await db.from("bw_gallery_items").upsert({
+    slug: record.slug,
+    title: record.title,
+    image_url: record.imageUrl,
+    image_alt: record.imageAlt ?? "",
+    collection_slug: record.collectionSlug,
+    sort_order: record.sortOrder,
+    published: record.published !== false,
+  });
+  if (error) throw new Error(humanize(error.message));
+}
+
+export async function deleteGalleryItem(slug: string) {
+  const db = await editorDb();
+  if (!db) {
+    const store = await readLocalStore();
+    store.gallery = store.gallery.filter((item) => item.slug !== slug);
+    await writeLocalStore(store);
+    return;
+  }
+  const { error } = await db.from("bw_gallery_items").delete().eq("slug", slug);
+  if (error) throw new Error(humanize(error.message));
+}
+
+export async function saveAtelier(record: Atelier) {
+  const db = await editorDb();
+  if (!db) {
+    const store = await readLocalStore();
+    store.atelier = record;
+    await writeLocalStore(store);
+    return;
+  }
+  const { error } = await db.from("bw_atelier").upsert({
+    id: 1,
+    company: record.company,
+    address_line_1: record.addressLine1,
+    address_line_2: record.addressLine2,
+    phone: record.phone,
+    phone_href: record.phoneHref,
+    email_europe: record.emailEurope,
+    email_latam: record.emailLatam,
+    tagline: record.tagline,
+  });
+  if (error) throw new Error(humanize(error.message));
+}
+
+function storagePath(url: string) {
+  const marker = "/storage/v1/object/public/bw-images/";
+  const index = url.indexOf(marker);
+  if (index < 0) return null;
+  return decodeURIComponent(url.slice(index + marker.length).split("?")[0] ?? "");
+}
+
+export async function editorModelImages(modelSlug: string) {
+  const db = await editorDb();
+  if (!db) {
+    const store = await readLocalStore();
+    return byOrder(store.modelImages.filter((image) => image.modelSlug === modelSlug));
+  }
+  const { data, error } = await db
+    .from("bw_model_images")
+    .select("model_slug, image_url, image_alt, sort_order")
+    .eq("model_slug", modelSlug)
+    .order("sort_order");
+  if (error) throw new Error(humanize(error.message));
+  return (data ?? []).map(
+    (row): ModelImage => ({
+      modelSlug: row.model_slug,
+      imageUrl: row.image_url,
+      imageAlt: row.image_alt ?? "",
+      sortOrder: row.sort_order,
+    }),
+  );
+}
+
+export async function replaceModelImages(modelSlug: string, images: ModelImage[]) {
+  const next = byOrder(images).map((image, index) => ({
+    ...image,
+    modelSlug,
+    sortOrder: Number.isFinite(image.sortOrder) ? image.sortOrder : index,
+  }));
+  const db = await editorDb();
+  if (!db) {
+    const store = await readLocalStore();
+    store.modelImages = [...store.modelImages.filter((image) => image.modelSlug !== modelSlug), ...next];
+    await writeLocalStore(store);
+    return;
+  }
+
+  const previous = await editorModelImages(modelSlug);
+  const { error: clearError } = await db.from("bw_model_images").delete().eq("model_slug", modelSlug);
+  if (clearError) throw new Error(humanize(clearError.message));
+
+  if (next.length > 0) {
+    const { error } = await db.from("bw_model_images").insert(
+      next.map((image) => ({
+        model_slug: modelSlug,
+        image_url: image.imageUrl,
+        image_alt: image.imageAlt ?? "",
+        sort_order: image.sortOrder,
+      })),
+    );
+    if (error) {
+      if (previous.length > 0) {
+        await db.from("bw_model_images").insert(
+          previous.map((image) => ({
+            model_slug: modelSlug,
+            image_url: image.imageUrl,
+            image_alt: image.imageAlt ?? "",
+            sort_order: image.sortOrder,
+          })),
+        );
+      }
+      throw new Error(humanize(error.message));
+    }
+  }
+
+  const kept = new Set(next.map((image) => image.imageUrl));
+  const paths = previous
+    .filter((image) => !kept.has(image.imageUrl))
+    .map((image) => storagePath(image.imageUrl))
+    .filter((item): item is string => Boolean(item));
+  if (paths.length > 0) await db.storage.from("bw-images").remove(paths);
+}
+
+export async function listEditors(): Promise<EditorAccount[] | null> {
+  const db = await editorDb();
+  if (!db) return null;
+  const { data, error } = await db.from("bw_editors").select("email, created_at").order("email");
+  if (error) throw new Error(humanize(error.message));
+  return (data ?? []).map((row) => ({
+    email: row.email,
+    createdAt: row.created_at,
+  }));
+}
+
+export async function addEditor(email: string) {
+  const normalized = email.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) {
+    throw new Error("Escribe un correo válido.");
+  }
+  const db = await editorDb();
+  if (!db) {
+    throw new Error("En local no se autorizan editores. Conecta tu proyecto de Supabase.");
+  }
+  const { error } = await db.from("bw_editors").insert({ email: normalized });
+  if (error) {
+    if (error.code === "23505" || error.message.includes("duplicate")) {
+      throw new Error("Ese correo ya puede editar.");
+    }
+    throw new Error(humanize(error.message));
+  }
+}
+
+export async function removeEditor(email: string) {
+  const session = await requireEditor();
+  const normalized = email.trim().toLowerCase();
+  if (session.email.toLowerCase() === normalized) {
+    throw new Error("No puedes quitar tu propio acceso.");
+  }
+  const db = await editorDb();
+  if (!db) {
+    throw new Error("En local no se autorizan editores. Conecta tu proyecto de Supabase.");
+  }
+  const { error } = await db.from("bw_editors").delete().eq("email", normalized);
+  if (error) throw new Error(humanize(error.message));
+}

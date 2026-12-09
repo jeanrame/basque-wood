@@ -13,7 +13,7 @@ export function SiteHeader() {
   return (
     <header className="site-header">
       <Link href="/" aria-label="Basque Wood, inicio" onClick={() => setOpen(false)}>
-        <Image src="/images/logo.png" alt="" width={90} height={48} className="logo" priority />
+        <Image src="/images/logo.png" alt="Basque Wood" width={90} height={48} className="logo" priority />
       </Link>
       <button
         type="button"

@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Archivo, Cormorant_Garamond, PT_Serif } from "next/font/google";
+import { SiteChrome } from "@/components/site-chrome";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { siteUrl } from "@/lib/site";
 import "./globals.css";
 
 const archivo = Archivo({
@@ -25,14 +27,33 @@ const serif = PT_Serif({
   display: "swap",
 });
 
+const description =
+  "Cocinas de madera a medida desde Ansoáin, Navarra. Carpintería artesanal y diseño contemporáneo de Basque Wood.";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl()),
   title: {
-    default: "BASQUE WOOD",
+    default: "Cocinas de madera a medida en Navarra",
     template: "%s · BASQUE WOOD",
   },
-  description:
-    "Cocinas de madera a medida desde el corazón del País Vasco y Navarra.",
+  description,
   applicationName: "BASQUE WOOD",
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    locale: "es_ES",
+    siteName: "BASQUE WOOD",
+    title: "Cocinas de madera a medida en Navarra",
+    description,
+    images: [
+      {
+        url: "/images/hero.jpg",
+        alt: "Cocina de madera a medida con isla, mesa de comedor y carpintería de roble.",
+      },
+    ],
+  },
+  twitter: { card: "summary_large_image" },
+  robots: { index: true, follow: true },
 };
 
 export const dynamic = "force-dynamic";
@@ -45,9 +66,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="es" className={`${archivo.variable} ${display.variable} ${serif.variable}`}>
       <body>
-        <SiteHeader />
-        {children}
-        <SiteFooter />
+        <SiteChrome header={<SiteHeader />} footer={<SiteFooter />}>
+          {children}
+        </SiteChrome>
       </body>
     </html>
   );

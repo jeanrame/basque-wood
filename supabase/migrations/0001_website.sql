@@ -20,6 +20,7 @@ create table if not exists public.bw_collections (
   image_url text not null,
   sort_order integer not null default 0,
   published boolean not null default true,
+  image_alt text not null default '',
   created_at timestamptz not null default now()
 );
 
@@ -30,6 +31,7 @@ create table if not exists public.bw_models (
   summary text not null default '',
   headline text not null default '',
   image_url text not null default '',
+  image_alt text not null default '',
   sort_order integer not null default 0,
   published boolean not null default true,
   created_at timestamptz not null default now()
@@ -40,6 +42,7 @@ create table if not exists public.bw_projects (
   title text not null,
   summary text not null default '',
   image_url text,
+  image_alt text not null default '',
   location text,
   sort_order integer not null default 0,
   published boolean not null default true,
@@ -50,6 +53,7 @@ create table if not exists public.bw_gallery_items (
   slug text primary key,
   title text not null,
   image_url text not null,
+  image_alt text not null default '',
   collection_slug text references public.bw_collections (slug),
   sort_order integer not null default 0,
   published boolean not null default true,
@@ -61,6 +65,8 @@ create table if not exists public.bw_leads (
   name text not null,
   email text not null,
   project_type text,
+  role_detail text,
+  region text,
   message text not null,
   created_at timestamptz not null default now()
 );
@@ -107,9 +113,9 @@ create policy "bw_leads_public_insert" on public.bw_leads for insert to anon, au
 
 insert into public.bw_collections (slug, name, summary, image_url, sort_order)
 values
-  ('insignia', 'Insignia', 'Cocinas de autor en madera maciza, latón y relieves artesanales.', '/images/collection-insignia.jpg', 1),
-  ('esenciales', 'Esenciales', 'Mobiliario de cocina minimalista de líneas puras y sistema gola.', '/images/collection-esenciales.jpg', 2),
-  ('clasicas', 'Clásicas', 'Cocinas enmarcadas que reinterpretan la carpintería tradicional.', '/images/collection-clasicas.jpg', 3)
+  ('insignia', 'Insignia', 'La expresión de nuestra identidad.', '/images/collection-insignia.jpg', 1),
+  ('esenciales', 'Esenciales', 'Lo esencial encuentra su lugar.', '/images/collection-esenciales.jpg', 2),
+  ('clasicas', 'Clásicas', 'Una mirada que permanece.', '/images/collection-clasicas.jpg', 3)
 on conflict (slug) do nothing;
 
 insert into public.bw_models (slug, collection_slug, name, summary, headline, image_url, sort_order)

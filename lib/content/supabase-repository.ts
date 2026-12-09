@@ -14,6 +14,7 @@ type CollectionRow = {
   name: string;
   summary: string;
   image_url: string;
+  image_alt?: string | null;
   sort_order: number;
 };
 
@@ -24,6 +25,7 @@ type ModelRow = {
   summary: string;
   headline: string;
   image_url: string;
+  image_alt?: string | null;
   sort_order: number;
 };
 
@@ -32,6 +34,7 @@ type ProjectRow = {
   title: string;
   summary: string;
   image_url: string | null;
+  image_alt?: string | null;
   location: string | null;
   sort_order: number;
 };
@@ -40,6 +43,7 @@ type GalleryRow = {
   slug: string;
   title: string;
   image_url: string;
+  image_alt?: string | null;
   collection_slug: string | null;
   sort_order: number;
 };
@@ -77,6 +81,7 @@ function mapCollection(row: CollectionRow): Collection {
     name: row.name,
     summary: row.summary,
     imageUrl: row.image_url,
+    imageAlt: row.image_alt ?? "",
     sortOrder: row.sort_order,
   };
 }
@@ -89,6 +94,7 @@ function mapModel(row: ModelRow): KitchenModel {
     summary: row.summary,
     headline: row.headline,
     imageUrl: row.image_url,
+    imageAlt: row.image_alt ?? "",
     sortOrder: row.sort_order,
   };
 }
@@ -103,7 +109,7 @@ export function createSupabaseRepository(url: string, anonKey: string): ContentR
       const rows = await read<CollectionRow[]>(
         db
           .from("bw_collections")
-          .select("slug, name, summary, image_url, sort_order")
+          .select("slug, name, summary, image_url, image_alt, sort_order")
           .eq("published", true)
           .order("sort_order"),
         "bw_collections",
@@ -113,7 +119,7 @@ export function createSupabaseRepository(url: string, anonKey: string): ContentR
     async getCollection(slug: string) {
       const { data, error } = await db
         .from("bw_collections")
-        .select("slug, name, summary, image_url, sort_order")
+        .select("slug, name, summary, image_url, image_alt, sort_order")
         .eq("published", true)
         .eq("slug", slug)
         .maybeSingle();
@@ -123,7 +129,7 @@ export function createSupabaseRepository(url: string, anonKey: string): ContentR
     async listModels(collectionSlug?: string) {
       let query = db
         .from("bw_models")
-        .select("slug, collection_slug, name, summary, headline, image_url, sort_order")
+        .select("slug, collection_slug, name, summary, headline, image_url, image_alt, sort_order")
         .eq("published", true)
         .order("sort_order");
       if (collectionSlug) query = query.eq("collection_slug", collectionSlug);
@@ -134,7 +140,7 @@ export function createSupabaseRepository(url: string, anonKey: string): ContentR
       const rows = await read<ProjectRow[]>(
         db
           .from("bw_projects")
-          .select("slug, title, summary, image_url, location, sort_order")
+          .select("slug, title, summary, image_url, image_alt, location, sort_order")
           .eq("published", true)
           .order("sort_order"),
         "bw_projects",
@@ -145,6 +151,7 @@ export function createSupabaseRepository(url: string, anonKey: string): ContentR
           title: row.title,
           summary: row.summary,
           imageUrl: row.image_url,
+          imageAlt: row.image_alt ?? "",
           location: row.location,
           sortOrder: row.sort_order,
         }),
@@ -154,7 +161,7 @@ export function createSupabaseRepository(url: string, anonKey: string): ContentR
       const rows = await read<GalleryRow[]>(
         db
           .from("bw_gallery_items")
-          .select("slug, title, image_url, collection_slug, sort_order")
+          .select("slug, title, image_url, image_alt, collection_slug, sort_order")
           .eq("published", true)
           .order("sort_order"),
         "bw_gallery_items",
@@ -164,6 +171,7 @@ export function createSupabaseRepository(url: string, anonKey: string): ContentR
           slug: row.slug,
           title: row.title,
           imageUrl: row.image_url,
+          imageAlt: row.image_alt ?? "",
           collectionSlug: row.collection_slug,
           sortOrder: row.sort_order,
         }),
@@ -196,6 +204,8 @@ export function createSupabaseRepository(url: string, anonKey: string): ContentR
         name: input.name,
         email: input.email,
         project_type: input.projectType,
+        role_detail: input.roleDetail ?? "",
+        region: input.region ?? "",
         message: input.message,
       });
       if (error) fail("bw_leads", error.message);

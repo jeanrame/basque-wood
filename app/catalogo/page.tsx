@@ -1,49 +1,47 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
+import { catalogAccessConfigured } from "@/lib/catalog-access";
 import { CatalogLoginForm } from "@/app/catalogo/login-form";
-import { finishFamilies } from "@/lib/catalog";
+import { finishesCatalogUrl, technicalCatalogUrl } from "@/lib/catalogs";
 
-export const metadata: Metadata = { title: "Catálogo técnico" };
+export const metadata: Metadata = {
+  title: "Área de distribuidores",
+  robots: { index: false, follow: false },
+};
 
 export default async function CatalogPage() {
   const jar = await cookies();
-  const granted = jar.get("bw_catalog")?.value === "granted";
-  const accessConfigured = Boolean(process.env.CATALOG_PASSWORD);
-  const showFinishes = granted || !accessConfigured;
+  const granted = jar.get("bw_distributor")?.value === "granted";
+  const accessConfigured = catalogAccessConfigured();
 
   return (
     <main className="interior">
-      <p className="eyebrow">Basque Wood / Catálogo técnico</p>
-      <h1 className="display">Catálogo técnico</h1>
+      <p className="eyebrow">Basque Wood / Distribuidores</p>
+      <h1 className="display">Área de distribuidores</h1>
       <p className="lede wide">
-        Referencias de lacas y rechapados para desarrollar un proyecto. El acceso completo queda
-        reservado a profesionales.
+        {granted
+          ? "Tu acceso está activo. El catálogo técnico y el de acabados están en las herramientas de Hauka."
+          : "Entra con el correo y la contraseña de distribuidor. Si coinciden, se abre el catálogo técnico."}
       </p>
       {granted ? (
-        <p className="form-note">Sesión de catálogo activa.</p>
+        <div className="sibling-row">
+          <a className="button button-fill" href={technicalCatalogUrl}>
+            Abrir catálogo técnico →
+          </a>
+          <a className="button button-line" href={finishesCatalogUrl}>
+            Abrir catálogo de acabados →
+          </a>
+        </div>
       ) : (
-        <CatalogLoginForm />
+        <>
+          {accessConfigured ? null : (
+            <p className="form-note">
+              Falta conectar el proyecto de Supabase donde ya están los distribuidores.
+            </p>
+          )}
+          <CatalogLoginForm />
+        </>
       )}
-      {showFinishes ? (
-      <div className="finish-groups">
-        {finishFamilies.map((family) => (
-          <section key={family.name}>
-            <h2>{family.name}</h2>
-            <ul>
-              {family.items.map((item) => (
-                <li key={`${family.name}-${item.name}`}>
-                  <span>{item.name}</span>
-                  <span>{item.code}</span>
-                  <span>
-                    {item.references} {item.references === 1 ? "referencia" : "referencias"}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
-      </div>
-      ) : null}
     </main>
   );
 }

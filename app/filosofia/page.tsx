@@ -1,8 +1,13 @@
-import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { pageMeta } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Filosofía" };
+export const metadata = pageMeta(
+  "Filosofía",
+  "El origen, el oficio y la cocina habitada. Así entiende Basque Wood el diseño de cocinas de madera en Navarra.",
+  "/filosofia",
+  "/images/philosophy-wood.jpg",
+);
 
 const principles = [
   {
@@ -40,30 +45,35 @@ const materials = [
     name: "Madera natural",
     text: "Chapas y macizos de roble y nogal cuya veta hace visible el paso del tiempo, aportando calidez y autenticidad.",
     image: "/images/material-wood.jpg",
+    alt: "Muestra de madera natural de roble, con la veta visible.",
   },
   {
     number: "02",
     name: "Lacas tacto seda",
     text: "Acabados mates ultrasedosos (en versiones brillo, seda y texturizada) de alta resistencia y estética serena.",
     image: "/images/material-lacquer.jpg",
+    alt: "Muestra de laca tacto seda, acabado mate para frentes de cocina.",
   },
   {
     number: "03",
     name: "Maderas recuperadas",
     text: "Maderas centenarias rescatadas y restauradas por nuestros artesanos, con marcas e historia propia.",
     image: "/images/material-reclaimed.jpg",
+    alt: "Madera recuperada con marcas del tiempo, restaurada para una cocina.",
   },
   {
     number: "04",
     name: "Latón patinado artesanalmente",
     text: "Piezas de acero latonado trabajadas a mano capa a capa para islas y frentes con personalidad única.",
     image: "/images/material-brass.jpg",
+    alt: "Latón patinado a mano para islas y frentes de cocina.",
   },
   {
     number: "05",
     name: "Aluminio",
     text: "Perfiles y estructuras de ligereza visual y precisión técnica que dialogan con la calidez de la madera.",
     image: "/images/material-aluminium.jpg",
+    alt: "Perfil de aluminio, estructura ligera que acompaña a la madera.",
   },
 ];
 
@@ -89,7 +99,7 @@ export default function PhilosophyPage() {
         </div>
         <Image
           src="/images/philosophy-wood.jpg"
-          alt="Detalle de madera y oficio"
+          alt="Detalle de ebanistería y veta en un mueble de madera."
           width={495}
           height={600}
           className="portrait"
@@ -107,7 +117,7 @@ export default function PhilosophyPage() {
         ))}
       </section>
       <div className="mark-band">
-        <Image src="/images/sheep-pair.jpg" alt="" width={310} height={132} />
+        <Image src="/images/sheep-pair.jpg" alt="Ovejas, símbolo de Basque Wood." width={310} height={132} />
       </div>
 
       <section className="section">
@@ -120,7 +130,7 @@ export default function PhilosophyPage() {
         <div className="materials">
           {materials.map((material) => (
             <article key={material.number} className="material">
-              <Image src={material.image} alt="" width={518} height={208} />
+              <Image src={material.image} alt={material.alt} width={518} height={208} />
               <div>
                 <p className="eyebrow">{material.number} / Material</p>
                 <h3>{material.name}</h3>
@@ -139,7 +149,7 @@ export default function PhilosophyPage() {
         <Link className="button button-dark" href="/contacto">
           Hablemos de tu proyecto →
         </Link>
-        <Image src="/images/sheep-pair.jpg" alt="" width={310} height={132} className="closing-mark" />
+        <Image src="/images/sheep-pair.jpg" alt="" width={310} height={132} className="closing-mark" aria-hidden="true" />
       </section>
     </main>
   );
