@@ -20,9 +20,9 @@ export default async function UsersPage({
   const editors = await listEditors();
   const notice =
     guardado === "invitado"
-      ? "Invitación enviada. Si no aparece en unos minutos, revisa el spam."
+      ? "Invitación enviada. Al abrir el enlace, esa persona elige su contraseña. Si no aparece, revisa el spam."
       : guardado === "legacy"
-        ? "Invitación enviada. Para que el rol quede guardado, ejecuta la migración 0005 en el SQL Editor."
+        ? "Invitación enviada. Esa persona elige su contraseña al abrir el enlace. Para guardar el rol, ejecuta la migración 0005."
         : error || (guardado ? "Acceso actualizado." : "");
 
   return (
@@ -38,7 +38,7 @@ export default async function UsersPage({
       ) : (
         <>
           <p className="cms-muted">
-            Al invitar, esa persona recibe un enlace para entrar. No hace falta crear la contraseña antes.
+            Al invitar, esa persona abre el enlace y elige su propia contraseña. Después entra con ese correo y esa contraseña.
           </p>
           <ul className="cms-list">
             {editors.map((editor) => {
