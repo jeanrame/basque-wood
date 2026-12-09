@@ -12,7 +12,7 @@ function serviceKey() {
 function inviteError(message: string) {
   const text = message.toLowerCase();
   if (text.includes("rate limit") || text.includes("over_email_send_rate_limit")) {
-    return "Se enviaron demasiados correos seguidos. Espera unos minutos y usa Reenviar enlace.";
+    return "Supabase limitó los correos. Usa Copiar enlace y mándaselo tú, o espera unos minutos.";
   }
   if (text.includes("redirect")) {
     return "Supabase rechazó el enlace de retorno. En Authentication → URL Configuration añade https://basque-wood.vercel.app/auth/callback.";
@@ -52,4 +52,29 @@ export async function sendEditorInvite(email: string) {
     options: { emailRedirectTo: redirectTo, shouldCreateUser: false },
   });
   if (magic.error) throw new Error(inviteError(magic.error.message));
+}
+
+export async function createEditorAccessLink(email: string) {
+  const env = supabaseEnv();
+  const key = serviceKey();
+  if (!env || !key) {
+    throw new Error("El servidor no puede crear el enlace todavía.");
+  }
+
+  const redirectTo = `${siteUrl()}/auth/callback`;
+  const admin = createClient(env.url, key, {
+    auth: { persistSession: false, autoRefreshToken: false, flowType: "implicit" },
+  });
+  const types = ["magiclink", "recovery", "invite"] as const;
+  let lastError = "Supabase no devolvió el enlace.";
+  for (const type of types) {
+    const created = await admin.auth.admin.generateLink({ type, email, options: { redirectTo } });
+    const link = created.data.properties?.action_link;
+    if (link) return link;
+    if (created.error) {
+      const mapped = inviteError(created.error.message);
+      if (mapped !== "exists") lastError = mapped;
+    }
+  }
+  throw new Error(lastError);
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { AccessLinkButton } from "@/components/admin/access-link-button";
 import { NoticeToast } from "@/components/admin/notice-toast";
 import { PendingButton } from "@/components/admin/pending-button";
 import { RoleSelect } from "@/components/admin/role-select";
@@ -38,7 +39,7 @@ export default async function UsersPage({
       ) : (
         <>
           <p className="cms-muted">
-            Al invitar, esa persona abre el enlace y elige su propia contraseña. Después entra con ese correo y esa contraseña.
+            Al invitar, esa persona abre el enlace y elige su propia contraseña. Si el correo no sale, usa Copiar enlace y mándaselo tú.
           </p>
           <ul className="cms-list">
             {editors.map((editor) => {
@@ -63,10 +64,13 @@ export default async function UsersPage({
                     )}
                   </form>
                   {self ? null : (
-                    <form action={resendEditorInviteAction}>
-                      <input type="hidden" name="email" value={editor.email} />
-                      <PendingButton idle="Reenviar enlace" pending="Enviando…" />
-                    </form>
+                    <div className="cms-user-actions">
+                      <form action={resendEditorInviteAction}>
+                        <input type="hidden" name="email" value={editor.email} />
+                        <PendingButton idle="Reenviar enlace" pending="Enviando…" />
+                      </form>
+                      <AccessLinkButton email={editor.email} />
+                    </div>
                   )}
                   {self ? null : (
                     <form action={removeEditorAction}>

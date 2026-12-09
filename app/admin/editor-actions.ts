@@ -2,7 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { addEditor, removeEditor, resendEditorInvite, updateEditor } from "@/lib/cms/content";
+import { addEditor, listEditors, removeEditor, resendEditorInvite, updateEditor } from "@/lib/cms/content";
+import { createEditorAccessLink } from "@/lib/cms/invite";
+import { requireAdmin } from "@/lib/cms/session";
 import { isEditorRole } from "@/lib/cms/roles";
 
 const usersPath = "/admin/usuarios";
@@ -38,6 +40,20 @@ export async function resendEditorInviteAction(formData: FormData) {
   }
   revalidatePath(usersPath);
   redirect(`${usersPath}?guardado=invitado`);
+}
+
+export async function editorAccessLinkAction(email: string): Promise<{ link: string } | { error: string }> {
+  const normalized = email.trim().toLowerCase();
+  try {
+    await requireAdmin();
+    const people = await listEditors();
+    if (!people?.some((person) => person.email.toLowerCase() === normalized)) {
+      return { error: "Ese correo no está autorizado." };
+    }
+    return { link: await createEditorAccessLink(normalized) };
+  } catch (error) {
+    return { error: message(error) };
+  }
 }
 
 export async function updateEditorAction(formData: FormData) {

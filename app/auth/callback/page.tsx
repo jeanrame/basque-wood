@@ -33,7 +33,7 @@ export default function AuthCallbackPage() {
           return;
         }
       }
-      if (tokenHash && (type === "invite" || type === "magiclink" || type === "email" || type === "signup")) {
+      if (tokenHash && (type === "invite" || type === "magiclink" || type === "email" || type === "signup" || type === "recovery")) {
         const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
         if (!error) {
           router.replace("/auth/clave");

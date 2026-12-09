@@ -989,6 +989,38 @@ body:has(.cms) {
 
 .cms-user-row select { min-width: 160px; }
 
+.cms-user-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.cms-access-link {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  max-width: 280px;
+}
+
+.cms-access-link span,
+.cms-access-link input {
+  color: #5c5c5c;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.cms-access-link input {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid #e4e4e4;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.cms-access-error { color: #6d2e2a; }
+
 .cms button:disabled { opacity: 0.65; cursor: wait; }
 
 .cms-toast {
