@@ -21,7 +21,9 @@ export default async function UsersPage({
   const notice =
     guardado === "invitado"
       ? "Invitación enviada. Si no aparece en unos minutos, revisa el spam."
-      : error || (guardado ? "Acceso actualizado." : "");
+      : guardado === "legacy"
+        ? "Invitación enviada. Para que el rol quede guardado, ejecuta la migración 0005 en el SQL Editor."
+        : error || (guardado ? "Acceso actualizado." : "");
 
   return (
     <>

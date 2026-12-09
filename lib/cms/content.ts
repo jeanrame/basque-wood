@@ -24,7 +24,10 @@ function humanize(message: string) {
   if (message.includes("row-level security") || message.includes("permission denied")) {
     return "Supabase rechazó el cambio. El correo tiene que estar en la tabla bw_editors.";
   }
-  if (message.includes("schema cache") || message.includes("Could not find the table")) {
+  if (missingRoleColumn(message)) {
+    return "Faltan los roles en Supabase. Ejecuta supabase/migrations/0005_editor_roles.sql. Las tablas anteriores ya están.";
+  }
+  if (message.includes("Could not find the table") || (message.includes("relation") && message.includes("does not exist") && !message.includes("column"))) {
     return "Las tablas del sitio no están en Supabase. Ejecuta las migraciones 0001, 0002, 0003 y 0004.";
   }
   if (message.includes("bw_model_images") || message.includes("Bucket not found")) {
@@ -451,9 +454,13 @@ export async function replaceModelImages(modelSlug: string, images: ModelImage[]
 }
 
 function missingRoleColumn(message: string) {
+  const text = message.toLowerCase();
   return (
-    message.includes("role") &&
-    (message.includes("schema cache") || message.includes("Could not find") || message.includes("column"))
+    (text.includes("role") || text.includes("active")) &&
+    (text.includes("schema cache") ||
+      text.includes("could not find") ||
+      text.includes("column") ||
+      text.includes("does not exist"))
   );
 }
 
@@ -508,9 +515,12 @@ export async function addEditor(email: string, role: EditorRole) {
   await requireAdmin();
   const normalized = cleanEmail(email);
   const db = await editorDatabase();
-  const { error } = await db.from("bw_editors").insert({ email: normalized, role, active: true });
+  let legacy = false;
+  let { error } = await db.from("bw_editors").insert({ email: normalized, role, active: true });
   if (error && missingRoleColumn(error.message)) {
-    throw new Error("Faltan los roles en Supabase. Ejecuta supabase/migrations/0005_editor_roles.sql.");
+    legacy = true;
+    const basic = await db.from("bw_editors").insert({ email: normalized });
+    error = basic.error;
   }
   if (error) {
     if (error.code === "23505" || error.message.includes("duplicate")) {
@@ -524,6 +534,7 @@ export async function addEditor(email: string, role: EditorRole) {
     const detail = inviteFailure instanceof Error ? inviteFailure.message : "No se pudo enviar el correo.";
     throw new Error(`La persona quedó autorizada, pero el correo no salió. ${detail}`);
   }
+  return legacy ? "legacy" : "sent";
 }
 
 export async function resendEditorInvite(email: string) {

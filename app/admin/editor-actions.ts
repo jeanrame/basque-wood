@@ -19,13 +19,14 @@ function roleFrom(formData: FormData) {
 
 export async function addEditorAction(formData: FormData) {
   const email = String(formData.get("email") ?? "");
+  let result: Awaited<ReturnType<typeof addEditor>>;
   try {
-    await addEditor(email, roleFrom(formData));
+    result = await addEditor(email, roleFrom(formData));
   } catch (error) {
     redirect(`${usersPath}?error=${encodeURIComponent(message(error))}`);
   }
   revalidatePath(usersPath);
-  redirect(`${usersPath}?guardado=invitado`);
+  redirect(result === "legacy" ? `${usersPath}?guardado=legacy` : `${usersPath}?guardado=invitado`);
 }
 
 export async function resendEditorInviteAction(formData: FormData) {
