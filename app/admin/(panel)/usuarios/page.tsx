@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { NoticeToast } from "@/components/admin/notice-toast";
+import { PendingButton } from "@/components/admin/pending-button";
 import { RoleSelect } from "@/components/admin/role-select";
 import { addEditorAction, removeEditorAction, resendEditorInviteAction, updateEditorAction } from "@/app/admin/editor-actions";
 import { listEditors } from "@/lib/cms/content";
@@ -16,6 +18,10 @@ export default async function UsersPage({
   if (session.role !== "admin") redirect("/admin");
   const { error, guardado } = await searchParams;
   const editors = await listEditors();
+  const notice =
+    guardado === "invitado"
+      ? "Invitación enviada. Si no aparece en unos minutos, revisa el spam."
+      : error || (guardado ? "Acceso actualizado." : "");
 
   return (
     <>
@@ -24,12 +30,7 @@ export default async function UsersPage({
         Un administrador gestiona quién entra. Un editor cambia colecciones, modelos, archivo, proyectos y fotos. Un
         lector solo consulta.
       </p>
-      {guardado === "invitado" ? (
-        <p className="form-note">Invitación enviada. Si no aparece en unos minutos, revisa el spam o reenvía el enlace.</p>
-      ) : guardado ? (
-        <p className="form-note">Acceso actualizado.</p>
-      ) : null}
-      {error ? <p className="form-note">{error}</p> : null}
+      <NoticeToast message={notice} tone={error && !guardado ? "error" : "ok"} />
       {editors === null ? (
         <p>En este equipo el CMS sigue en local y no hay usuarios que asignar.</p>
       ) : (
@@ -62,7 +63,7 @@ export default async function UsersPage({
                   {self ? null : (
                     <form action={resendEditorInviteAction}>
                       <input type="hidden" name="email" value={editor.email} />
-                      <button type="submit">Reenviar enlace</button>
+                      <PendingButton idle="Reenviar enlace" pending="Enviando…" />
                     </form>
                   )}
                   {self ? null : (
@@ -84,9 +85,7 @@ export default async function UsersPage({
               <span>Rol</span>
               <RoleSelect />
             </label>
-            <button className="button button-fill" type="submit">
-              Invitar
-            </button>
+            <PendingButton className="button button-fill" idle="Invitar" pending="Enviando invitación…" />
           </form>
         </>
       )}
