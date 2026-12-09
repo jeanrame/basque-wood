@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { addEditor, removeEditor, updateEditor } from "@/lib/cms/content";
+import { addEditor, removeEditor, resendEditorInvite, updateEditor } from "@/lib/cms/content";
 import { isEditorRole } from "@/lib/cms/roles";
 
 const usersPath = "/admin/usuarios";
@@ -25,7 +25,18 @@ export async function addEditorAction(formData: FormData) {
     redirect(`${usersPath}?error=${encodeURIComponent(message(error))}`);
   }
   revalidatePath(usersPath);
-  redirect(`${usersPath}?guardado=1`);
+  redirect(`${usersPath}?guardado=invitado`);
+}
+
+export async function resendEditorInviteAction(formData: FormData) {
+  const email = String(formData.get("email") ?? "");
+  try {
+    await resendEditorInvite(email);
+  } catch (error) {
+    redirect(`${usersPath}?error=${encodeURIComponent(message(error))}`);
+  }
+  revalidatePath(usersPath);
+  redirect(`${usersPath}?guardado=invitado`);
 }
 
 export async function updateEditorAction(formData: FormData) {

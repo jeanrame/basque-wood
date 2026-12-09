@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { RoleSelect } from "@/components/admin/role-select";
-import { addEditorAction, removeEditorAction, updateEditorAction } from "@/app/admin/editor-actions";
+import { addEditorAction, removeEditorAction, resendEditorInviteAction, updateEditorAction } from "@/app/admin/editor-actions";
 import { listEditors } from "@/lib/cms/content";
 import { requireEditor } from "@/lib/cms/session";
 
@@ -24,15 +24,18 @@ export default async function UsersPage({
         Un administrador gestiona quién entra. Un editor cambia colecciones, modelos, archivo, proyectos y fotos. Un
         lector solo consulta.
       </p>
-      {guardado ? <p className="form-note">Acceso actualizado.</p> : null}
+      {guardado === "invitado" ? (
+        <p className="form-note">Invitación enviada. Si no aparece en unos minutos, revisa el spam o reenvía el enlace.</p>
+      ) : guardado ? (
+        <p className="form-note">Acceso actualizado.</p>
+      ) : null}
       {error ? <p className="form-note">{error}</p> : null}
       {editors === null ? (
         <p>En este equipo el CMS sigue en local y no hay usuarios que asignar.</p>
       ) : (
         <>
           <p className="cms-muted">
-            Crea primero la persona en Authentication de tu proyecto. Aquí eliges su rol. Autorizar el correo no crea la
-            contraseña ni envía una invitación.
+            Al invitar, esa persona recibe un enlace para entrar. No hace falta crear la contraseña antes.
           </p>
           <ul className="cms-list">
             {editors.map((editor) => {
@@ -57,6 +60,12 @@ export default async function UsersPage({
                     )}
                   </form>
                   {self ? null : (
+                    <form action={resendEditorInviteAction}>
+                      <input type="hidden" name="email" value={editor.email} />
+                      <button type="submit">Reenviar enlace</button>
+                    </form>
+                  )}
+                  {self ? null : (
                     <form action={removeEditorAction}>
                       <input type="hidden" name="email" value={editor.email} />
                       <button type="submit">Quitar</button>
@@ -76,7 +85,7 @@ export default async function UsersPage({
               <RoleSelect />
             </label>
             <button className="button button-fill" type="submit">
-              Autorizar
+              Invitar
             </button>
           </form>
         </>

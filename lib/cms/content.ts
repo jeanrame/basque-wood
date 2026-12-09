@@ -11,6 +11,7 @@ import type {
   ModelImage,
   Project,
 } from "@/lib/content/types";
+import { sendEditorInvite } from "@/lib/cms/invite";
 import { requireAdmin, requireEditor, requireWriter } from "@/lib/cms/session";
 import { isEditorRole, type EditorRole } from "@/lib/cms/roles";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -513,10 +514,26 @@ export async function addEditor(email: string, role: EditorRole) {
   }
   if (error) {
     if (error.code === "23505" || error.message.includes("duplicate")) {
-      throw new Error("Ese correo ya tiene acceso.");
+      throw new Error("Ese correo ya tiene acceso. Usa Reenviar enlace.");
     }
     throw new Error(humanize(error.message));
   }
+  try {
+    await sendEditorInvite(normalized);
+  } catch (inviteFailure) {
+    const detail = inviteFailure instanceof Error ? inviteFailure.message : "No se pudo enviar el correo.";
+    throw new Error(`La persona quedó autorizada, pero el correo no salió. ${detail}`);
+  }
+}
+
+export async function resendEditorInvite(email: string) {
+  await requireAdmin();
+  const normalized = cleanEmail(email);
+  const people = await listEditors();
+  if (!people?.some((person) => person.email === normalized)) {
+    throw new Error("Ese correo no está autorizado.");
+  }
+  await sendEditorInvite(normalized);
 }
 
 export async function updateEditor(email: string, role: EditorRole, active: boolean) {

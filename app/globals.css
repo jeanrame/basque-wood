@@ -971,7 +971,7 @@ body:has(.cms) {
 
 .cms-user-row {
   display: grid;
-  grid-template-columns: minmax(160px, 1.4fr) auto auto;
+  grid-template-columns: minmax(160px, 1.4fr) auto auto auto;
   gap: 12px;
   align-items: center;
   padding: 16px 18px;
