@@ -29,6 +29,8 @@ export type ModelImage = {
 
 export type EditorAccount = {
   email: string;
+  role: "admin" | "editor" | "viewer";
+  active: boolean;
   createdAt: string;
 };
 

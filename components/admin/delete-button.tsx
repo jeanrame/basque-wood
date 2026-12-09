@@ -1,5 +1,6 @@
 "use client";
 
+import { useRole } from "@/components/admin/access";
 import { deleteCollectionAction, deleteGalleryAction, deleteModelAction, deleteProjectAction } from "@/app/admin/content-actions";
 
 const actions = {
@@ -16,6 +17,9 @@ export function DeleteButton({
   kind: keyof typeof actions;
   slug: string;
 }) {
+  const locked = useRole() === "viewer";
+  if (locked) return null;
+
   return (
     <form
       action={actions[kind]}

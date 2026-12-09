@@ -2,21 +2,41 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { addEditor, removeEditor } from "@/lib/cms/content";
+import { addEditor, removeEditor, updateEditor } from "@/lib/cms/content";
+import { isEditorRole } from "@/lib/cms/roles";
+
+const usersPath = "/admin/usuarios";
 
 function message(error: unknown) {
   return error instanceof Error ? error.message : "No se pudo actualizar el acceso.";
 }
 
+function roleFrom(formData: FormData) {
+  const role = String(formData.get("role") ?? "");
+  if (!isEditorRole(role)) throw new Error("Elige un rol válido.");
+  return role;
+}
+
 export async function addEditorAction(formData: FormData) {
   const email = String(formData.get("email") ?? "");
   try {
-    await addEditor(email);
+    await addEditor(email, roleFrom(formData));
   } catch (error) {
-    redirect(`/admin/editores?error=${encodeURIComponent(message(error))}`);
+    redirect(`${usersPath}?error=${encodeURIComponent(message(error))}`);
   }
-  revalidatePath("/admin/editores");
-  redirect("/admin/editores?guardado=1");
+  revalidatePath(usersPath);
+  redirect(`${usersPath}?guardado=1`);
+}
+
+export async function updateEditorAction(formData: FormData) {
+  const email = String(formData.get("email") ?? "");
+  try {
+    await updateEditor(email, roleFrom(formData), formData.get("active") === "on");
+  } catch (error) {
+    redirect(`${usersPath}?error=${encodeURIComponent(message(error))}`);
+  }
+  revalidatePath(usersPath);
+  redirect(`${usersPath}?guardado=1`);
 }
 
 export async function removeEditorAction(formData: FormData) {
@@ -24,8 +44,8 @@ export async function removeEditorAction(formData: FormData) {
   try {
     await removeEditor(email);
   } catch (error) {
-    redirect(`/admin/editores?error=${encodeURIComponent(message(error))}`);
+    redirect(`${usersPath}?error=${encodeURIComponent(message(error))}`);
   }
-  revalidatePath("/admin/editores");
-  redirect("/admin/editores");
+  revalidatePath(usersPath);
+  redirect(usersPath);
 }

@@ -11,7 +11,8 @@ import type {
   ModelImage,
   Project,
 } from "@/lib/content/types";
-import { requireEditor } from "@/lib/cms/session";
+import { requireAdmin, requireEditor, requireWriter } from "@/lib/cms/session";
+import { isEditorRole, type EditorRole } from "@/lib/cms/roles";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 function byOrder<T extends { sortOrder: number }>(items: T[]) {
@@ -179,6 +180,7 @@ export async function editorLeads(): Promise<LeadRecord[]> {
 }
 
 export async function setLeadStatus(id: string, status: LeadStatus) {
+  await requireWriter();
   const db = await editorDb();
   if (!db) {
     await updateLocalLeadStatus(id, status);
@@ -189,6 +191,7 @@ export async function setLeadStatus(id: string, status: LeadStatus) {
 }
 
 export async function saveCollection(record: Collection) {
+  await requireWriter();
   const db = await editorDb();
   if (!db) {
     const store = await readLocalStore();
@@ -211,6 +214,7 @@ export async function saveCollection(record: Collection) {
 }
 
 export async function deleteCollection(slug: string) {
+  await requireWriter();
   const models = await editorModels();
   const used = models.filter((model) => model.collectionSlug === slug);
   if (used.length > 0) {
@@ -231,6 +235,7 @@ export async function deleteCollection(slug: string) {
 }
 
 export async function saveModel(record: KitchenModel) {
+  await requireWriter();
   const db = await editorDb();
   if (!db) {
     const store = await readLocalStore();
@@ -255,6 +260,7 @@ export async function saveModel(record: KitchenModel) {
 }
 
 export async function deleteModel(slug: string) {
+  await requireWriter();
   const db = await editorDb();
   if (!db) {
     const store = await readLocalStore();
@@ -268,6 +274,7 @@ export async function deleteModel(slug: string) {
 }
 
 export async function saveProject(record: Project) {
+  await requireWriter();
   const db = await editorDb();
   if (!db) {
     const store = await readLocalStore();
@@ -291,6 +298,7 @@ export async function saveProject(record: Project) {
 }
 
 export async function deleteProject(slug: string) {
+  await requireWriter();
   const db = await editorDb();
   if (!db) {
     const store = await readLocalStore();
@@ -303,6 +311,7 @@ export async function deleteProject(slug: string) {
 }
 
 export async function saveGalleryItem(record: GalleryItem) {
+  await requireWriter();
   const db = await editorDb();
   if (!db) {
     const store = await readLocalStore();
@@ -325,6 +334,7 @@ export async function saveGalleryItem(record: GalleryItem) {
 }
 
 export async function deleteGalleryItem(slug: string) {
+  await requireWriter();
   const db = await editorDb();
   if (!db) {
     const store = await readLocalStore();
@@ -337,6 +347,7 @@ export async function deleteGalleryItem(slug: string) {
 }
 
 export async function saveAtelier(record: Atelier) {
+  await requireWriter();
   const db = await editorDb();
   if (!db) {
     const store = await readLocalStore();
@@ -388,6 +399,7 @@ export async function editorModelImages(modelSlug: string) {
 }
 
 export async function replaceModelImages(modelSlug: string, images: ModelImage[]) {
+  await requireWriter();
   const next = byOrder(images).map((image, index) => ({
     ...image,
     modelSlug,
@@ -437,45 +449,99 @@ export async function replaceModelImages(modelSlug: string, images: ModelImage[]
   if (paths.length > 0) await db.storage.from("bw-images").remove(paths);
 }
 
+function missingRoleColumn(message: string) {
+  return (
+    message.includes("role") &&
+    (message.includes("schema cache") || message.includes("Could not find") || message.includes("column"))
+  );
+}
+
 export async function listEditors(): Promise<EditorAccount[] | null> {
+  await requireAdmin();
   const db = await editorDb();
   if (!db) return null;
-  const { data, error } = await db.from("bw_editors").select("email, created_at").order("email");
-  if (error) throw new Error(humanize(error.message));
-  return (data ?? []).map((row) => ({
+  const full = await db.from("bw_editors").select("email, role, active, created_at").order("email");
+  if (full.error && missingRoleColumn(full.error.message)) {
+    const basic = await db.from("bw_editors").select("email, created_at").order("email");
+    if (basic.error) throw new Error(humanize(basic.error.message));
+    return (basic.data ?? []).map((row) => ({
+      email: row.email,
+      role: "admin" as const,
+      active: true,
+      createdAt: row.created_at,
+    }));
+  }
+  if (full.error) throw new Error(humanize(full.error.message));
+  return (full.data ?? []).map((row) => ({
     email: row.email,
+    role: isEditorRole(row.role) ? row.role : "viewer",
+    active: row.active !== false,
     createdAt: row.created_at,
   }));
 }
 
-export async function addEditor(email: string) {
+function cleanEmail(email: string) {
   const normalized = email.trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) {
     throw new Error("Escribe un correo válido.");
   }
+  return normalized;
+}
+
+async function editorDatabase() {
   const db = await editorDb();
-  if (!db) {
-    throw new Error("En local no se autorizan editores. Conecta tu proyecto de Supabase.");
+  if (!db) throw new Error("En local no se autorizan usuarios. Conecta tu proyecto de Supabase.");
+  return db;
+}
+
+async function keepOneAdmin(email: string, nextIsAdmin: boolean) {
+  const people = await listEditors();
+  if (!people) return;
+  const others = people.some((person) => person.email !== email && person.role === "admin" && person.active);
+  if (!others && !nextIsAdmin) {
+    throw new Error("Tiene que quedar al menos un administrador activo.");
   }
-  const { error } = await db.from("bw_editors").insert({ email: normalized });
+}
+
+export async function addEditor(email: string, role: EditorRole) {
+  await requireAdmin();
+  const normalized = cleanEmail(email);
+  const db = await editorDatabase();
+  const { error } = await db.from("bw_editors").insert({ email: normalized, role, active: true });
+  if (error && missingRoleColumn(error.message)) {
+    throw new Error("Faltan los roles en Supabase. Ejecuta supabase/migrations/0005_editor_roles.sql.");
+  }
   if (error) {
     if (error.code === "23505" || error.message.includes("duplicate")) {
-      throw new Error("Ese correo ya puede editar.");
+      throw new Error("Ese correo ya tiene acceso.");
     }
     throw new Error(humanize(error.message));
   }
 }
 
+export async function updateEditor(email: string, role: EditorRole, active: boolean) {
+  const session = await requireAdmin();
+  const normalized = cleanEmail(email);
+  if (session.email.toLowerCase() === normalized) {
+    throw new Error("No puedes cambiar tu propio rol.");
+  }
+  await keepOneAdmin(normalized, role === "admin" && active);
+  const db = await editorDatabase();
+  const { error } = await db.from("bw_editors").update({ role, active }).eq("email", normalized);
+  if (error && missingRoleColumn(error.message)) {
+    throw new Error("Faltan los roles en Supabase. Ejecuta supabase/migrations/0005_editor_roles.sql.");
+  }
+  if (error) throw new Error(humanize(error.message));
+}
+
 export async function removeEditor(email: string) {
-  const session = await requireEditor();
-  const normalized = email.trim().toLowerCase();
+  const session = await requireAdmin();
+  const normalized = cleanEmail(email);
   if (session.email.toLowerCase() === normalized) {
     throw new Error("No puedes quitar tu propio acceso.");
   }
-  const db = await editorDb();
-  if (!db) {
-    throw new Error("En local no se autorizan editores. Conecta tu proyecto de Supabase.");
-  }
+  await keepOneAdmin(normalized, false);
+  const db = await editorDatabase();
   const { error } = await db.from("bw_editors").delete().eq("email", normalized);
   if (error) throw new Error(humanize(error.message));
 }

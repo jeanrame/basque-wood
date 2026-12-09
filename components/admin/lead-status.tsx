@@ -1,5 +1,6 @@
 "use client";
 
+import { useRole } from "@/components/admin/access";
 import { setLeadStatusAction } from "@/app/admin/content-actions";
 
 const options = [
@@ -10,6 +11,8 @@ const options = [
 ];
 
 export function LeadStatus({ id, status, next }: { id: string; status: string; next: string }) {
+  const locked = useRole() === "viewer";
+
   return (
     <form action={setLeadStatusAction}>
       <input type="hidden" name="id" value={id} />
@@ -18,6 +21,7 @@ export function LeadStatus({ id, status, next }: { id: string; status: string; n
         name="status"
         defaultValue={status}
         aria-label={`Estado de ${id}`}
+        disabled={locked}
         onChange={(event) => event.currentTarget.form?.requestSubmit()}
       >
         {options.map((option) => (

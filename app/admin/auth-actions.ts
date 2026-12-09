@@ -3,7 +3,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { cookieName, editorCookieValue } from "@/lib/cms/session";
+import { cookieName, editorCookieValue, readEditorAccess } from "@/lib/cms/session";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { supabaseEnv } from "@/lib/supabase/env";
 import { websiteDatabaseReady } from "@/lib/supabase/ready";
@@ -41,21 +41,21 @@ export async function login(_state: LoginState, formData: FormData): Promise<Log
       const supabase = await createSupabaseServerClient();
       const { error } = await supabase.auth.signInWithPassword({ email, password: secret });
       if (error) return { ok: false, error: "Correo o contraseña incorrectos." };
-      const { data: editor, error: editorError } = await supabase
-        .from("bw_editors")
-        .select("email")
-        .eq("email", email)
-        .maybeSingle();
-      if (editorError) {
+      const access = await readEditorAccess(email);
+      if (access === "missing") {
         await supabase.auth.signOut();
         return {
           ok: false,
-          error: "No se pudo comprobar el permiso. Ejecuta las migraciones 0001 y 0002 en Supabase.",
+          error: "No se pudo comprobar el permiso. Ejecuta las migraciones del sitio en Supabase.",
         };
       }
-      if (!editor) {
+      if (!access) {
         await supabase.auth.signOut();
-        return { ok: false, error: "Esta cuenta no está autorizada para editar el sitio." };
+        return { ok: false, error: "Esta cuenta no está autorizada para entrar al CMS." };
+      }
+      if (!access.active) {
+        await supabase.auth.signOut();
+        return { ok: false, error: "Esta cuenta está desactivada." };
       }
       redirect("/admin");
     }

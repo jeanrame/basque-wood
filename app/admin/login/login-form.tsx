@@ -24,7 +24,7 @@ export function LoginForm({ remote }: { remote: boolean }) {
       </p>
       <p className="cms-help">
         {remote
-          ? "El acceso usa tu usuario de Supabase. El contenido y las fotos se guardan en tu proyecto. Solo los correos de bw_editors pueden editar."
+          ? "El acceso usa tu usuario de Supabase. Un administrador asigna el rol: lector, editor o administrador."
           : "En este equipo el CMS guarda los cambios en local. La contraseña es CMS_EDITOR_PASSWORD."}
       </p>
     </form>

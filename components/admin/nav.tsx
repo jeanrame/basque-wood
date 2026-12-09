@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { logout } from "@/app/admin/auth-actions";
+import { roleLabel, type EditorRole } from "@/lib/cms/roles";
 
 const groups = [
   {
@@ -31,7 +32,7 @@ const groups = [
     label: "Ajustes",
     links: [
       { href: "/admin/atelier", label: "Atelier" },
-      { href: "/admin/editores", label: "Editores" },
+      { href: "/admin/usuarios", label: "Usuarios", admin: true },
     ],
   },
 ];
@@ -48,7 +49,7 @@ function displayName(email: string) {
     .replace(/\b\p{L}/gu, (letter) => letter.toUpperCase());
 }
 
-export function AdminNav({ email }: { email: string }) {
+export function AdminNav({ email, role }: { email: string; role: EditorRole }) {
   const pathname = usePathname();
 
   return (
@@ -61,7 +62,9 @@ export function AdminNav({ email }: { email: string }) {
         {groups.map((group) => (
           <div key={group.label || "home"} className="cms-group">
             {group.label ? <p>{group.label}</p> : null}
-            {group.links.map((link) => (
+            {group.links
+              .filter((link) => !("admin" in link && link.admin) || role === "admin")
+              .map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
@@ -75,7 +78,7 @@ export function AdminNav({ email }: { email: string }) {
       </div>
       <div className="cms-user">
         <strong>{displayName(email)}</strong>
-        <span>Editor</span>
+        <span>{roleLabel(role)}</span>
         <form action={logout}>
           <button type="submit">Cerrar sesión</button>
         </form>

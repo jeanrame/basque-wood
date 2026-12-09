@@ -969,16 +969,25 @@ body:has(.cms) {
   object-fit: cover;
 }
 
-.cms-editors li {
-  display: flex;
+.cms-user-row {
+  display: grid;
+  grid-template-columns: minmax(160px, 1.4fr) auto auto;
+  gap: 12px;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
   padding: 16px 18px;
   border-bottom: 1px solid #f2f2f2;
 }
 
-.cms-editors li:last-child { border-bottom: 0; }
+.cms-user-row:last-child { border-bottom: 0; }
+
+.cms-user-row form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.cms-user-row select { min-width: 160px; }
 
 .cms-list form { margin: 0; }
 
@@ -1114,7 +1123,8 @@ body:has(.cms) {
   .detail-pair img,
   .collection-row img { height: 240px; }
 
-  .cms-gallery-row { grid-template-columns: 1fr; }
+  .cms-gallery-row,
+  .cms-user-row { grid-template-columns: 1fr; }
 
   .portrait { height: 280px; }
 
