@@ -29,14 +29,14 @@ export default function AuthCallbackPage() {
       if (code) {
         const { error } = await supabase.auth.exchangeCodeForSession(code);
         if (!error) {
-          router.replace("/auth/clave");
+          window.location.assign("/auth/clave");
           return;
         }
       }
       if (tokenHash && (type === "invite" || type === "magiclink" || type === "email" || type === "signup" || type === "recovery")) {
         const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
         if (!error) {
-          router.replace("/auth/clave");
+          window.location.assign("/auth/clave");
           return;
         }
       }
@@ -46,7 +46,7 @@ export default function AuthCallbackPage() {
           refresh_token: refreshToken,
         });
         if (!error) {
-          router.replace("/auth/clave");
+          window.location.assign("/auth/clave");
           return;
         }
       }

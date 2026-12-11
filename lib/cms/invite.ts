@@ -10,10 +10,18 @@ function serviceKey() {
 
 const publicCallback = "https://basque-wood.vercel.app/auth/callback";
 
-function inviteRedirectUrl() {
+function siteOrigin() {
   const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/$/, "") ?? "";
-  if (configured && !configured.includes("vercel.app")) return `${configured}/auth/callback`;
-  return publicCallback;
+  if (configured && !configured.includes("vercel.app")) return configured;
+  return "https://basque-wood.vercel.app";
+}
+
+function inviteRedirectUrl() {
+  return `${siteOrigin()}/auth/callback`;
+}
+
+function confirmUrl() {
+  return `${siteOrigin()}/auth/confirm`;
 }
 
 function inviteError(message: string) {
@@ -64,6 +72,35 @@ export async function sendEditorInvite(email: string) {
   if (magic.error) throw new Error(inviteError(magic.error.message));
 }
 
+export type EditorPresence = {
+  accepted: boolean;
+  lastSignInAt: string | null;
+};
+
+export async function editorPresence(emails: string[]) {
+  const admin = adminClient();
+  if (!admin || emails.length === 0) return null;
+  const wanted = new Set(emails.map((email) => email.toLowerCase()));
+  const found = new Map<string, EditorPresence>();
+
+  for (let page = 1; page <= 10; page += 1) {
+    const listed = await admin.auth.admin.listUsers({ page, perPage: 200 });
+    if (listed.error) return found.size === 0 ? null : found;
+    if (listed.data.users.length === 0) break;
+    for (const user of listed.data.users) {
+      const email = user.email?.toLowerCase();
+      if (!email || !wanted.has(email)) continue;
+      found.set(email, {
+        accepted: Boolean(user.last_sign_in_at),
+        lastSignInAt: user.last_sign_in_at ?? null,
+      });
+    }
+    if (listed.data.users.length < 200 || found.size === wanted.size) break;
+  }
+
+  return found;
+}
+
 export async function createEditorAccessLink(email: string) {
   const admin = adminClient();
   if (!admin) throw new Error("El servidor no puede crear el enlace todavía.");
@@ -73,8 +110,14 @@ export async function createEditorAccessLink(email: string) {
   let lastError = "Supabase no devolvió el enlace.";
   for (const type of types) {
     const created = await admin.auth.admin.generateLink({ type, email, options: { redirectTo } });
-    const link = created.data.properties?.action_link;
-    if (link) return link;
+    const token = created.data.properties?.hashed_token;
+    const kind = created.data.properties?.verification_type;
+    if (token && kind) {
+      const link = new URL(confirmUrl());
+      link.searchParams.set("token_hash", token);
+      link.searchParams.set("type", kind);
+      return link.toString();
+    }
     if (created.error) {
       const mapped = inviteError(created.error.message);
       if (mapped !== "exists") lastError = mapped;
