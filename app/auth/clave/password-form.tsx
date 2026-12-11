@@ -2,20 +2,15 @@
 
 import { useActionState } from "react";
 import { setPassword, type LoginState } from "@/app/admin/auth-actions";
+import { PasswordField } from "@/components/admin/password-field";
 
 export function PasswordForm() {
   const [state, action, pending] = useActionState(setPassword, null as LoginState);
 
   return (
     <form className="form cms-form" action={action}>
-      <label className="field">
-        <span>Contraseña</span>
-        <input name="password" type="password" autoComplete="new-password" minLength={8} required />
-      </label>
-      <label className="field">
-        <span>Repite la contraseña</span>
-        <input name="confirm" type="password" autoComplete="new-password" minLength={8} required />
-      </label>
+      <PasswordField label="Contraseña" name="password" autoComplete="new-password" minLength={8} />
+      <PasswordField label="Repite la contraseña" name="confirm" autoComplete="new-password" minLength={8} />
       <button className="button button-fill" type="submit" disabled={pending}>
         {pending ? "Guardando…" : "Guardar y entrar"}
       </button>

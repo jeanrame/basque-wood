@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { login, type LoginState } from "@/app/admin/auth-actions";
+import { PasswordField } from "@/components/admin/password-field";
 
 export function LoginForm({ remote }: { remote: boolean }) {
   const [state, action, pending] = useActionState(login, null as LoginState);
@@ -12,10 +13,7 @@ export function LoginForm({ remote }: { remote: boolean }) {
         <span>Correo</span>
         <input name="email" type="email" autoComplete="username" required />
       </label>
-      <label className="field">
-        <span>Contraseña</span>
-        <input name="password" type="password" autoComplete="current-password" required />
-      </label>
+      <PasswordField label="Contraseña" name="password" autoComplete="current-password" />
       <button className="button button-fill" type="submit" disabled={pending}>
         {pending ? "Entrando…" : "Entrar"}
       </button>

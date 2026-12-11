@@ -913,6 +913,26 @@ body:has(.cms) {
   border-radius: 10px;
 }
 
+.password-field { position: relative; }
+
+.password-field input { padding-right: 92px; }
+
+.password-field button {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #171717;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
 .cms-check { flex-direction: row; align-items: center; }
 
 .cms-check input { width: auto; }
