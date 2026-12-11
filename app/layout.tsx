@@ -3,6 +3,7 @@ import { Archivo, Cormorant_Garamond, PT_Serif } from "next/font/google";
 import { SiteChrome } from "@/components/site-chrome";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { getAtelier } from "@/lib/content";
 import { siteUrl } from "@/lib/site";
 import "./globals.css";
 
@@ -30,31 +31,37 @@ const serif = PT_Serif({
 const description =
   "Cocinas de madera a medida desde Ansoáin, Navarra. Carpintería artesanal y diseño contemporáneo de Basque Wood.";
 
-export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl()),
-  title: {
-    default: "Cocinas de madera a medida en Navarra",
-    template: "%s · BASQUE WOOD",
-  },
-  description,
-  applicationName: "BASQUE WOOD",
-  alternates: { canonical: "/" },
-  openGraph: {
-    type: "website",
-    locale: "es_ES",
-    siteName: "BASQUE WOOD",
-    title: "Cocinas de madera a medida en Navarra",
-    description,
-    images: [
-      {
-        url: "/images/hero.jpg",
-        alt: "Cocina de madera a medida con isla, mesa de comedor y carpintería de roble.",
-      },
-    ],
-  },
-  twitter: { card: "summary_large_image" },
-  robots: { index: true, follow: true },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const atelier = await getAtelier().catch(() => null);
+  const title = atelier?.seoTitle?.trim() || "Cocinas de madera a medida en Navarra";
+  const text = atelier?.seoDescription?.trim() || description;
+  const image = atelier?.shareImage?.trim() || "/images/hero.jpg";
+  return {
+    metadataBase: new URL(siteUrl()),
+    title: {
+      default: title,
+      template: "%s · BASQUE WOOD",
+    },
+    description: text,
+    applicationName: "BASQUE WOOD",
+    alternates: { canonical: "/" },
+    openGraph: {
+      type: "website",
+      locale: "es_ES",
+      siteName: "BASQUE WOOD",
+      title,
+      description: text,
+      images: [
+        {
+          url: image,
+          alt: "Cocina de madera a medida con isla, mesa de comedor y carpintería de roble.",
+        },
+      ],
+    },
+    twitter: { card: "summary_large_image" },
+    robots: { index: true, follow: true },
+  };
+}
 
 export const dynamic = "force-dynamic";
 

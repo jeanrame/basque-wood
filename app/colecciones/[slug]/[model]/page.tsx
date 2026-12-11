@@ -17,10 +17,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const collection = await getCollection(slug);
   if (!model) return { title: "Modelo" };
   const description =
-    model.headline || model.summary || `Cocina ${model.name} de la colección ${collection?.name ?? ""}.`;
+    model.seoDescription?.trim() ||
+    model.headline ||
+    model.summary ||
+    `Cocina ${model.name} de la colección ${collection?.name ?? ""}.`;
   return pageMeta(
-    `${model.name}, cocina de madera`,
-    `${description} Ficha de ${model.name}, Basque Wood.`,
+    model.seoTitle?.trim() || `${model.name}, cocina de madera`,
+    model.seoDescription?.trim() ? description : `${description} Ficha de ${model.name}, Basque Wood.`,
     `/colecciones/${slug}/${model.slug}`,
     model.imageUrl,
   );

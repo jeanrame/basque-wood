@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { DeleteButton } from "@/components/admin/delete-button";
 import { EditorForm } from "@/components/admin/editor-form";
 import { ImageFields } from "@/components/admin/image-fields";
+import { SeoFields } from "@/components/admin/seo-fields";
 import { saveGalleryAction } from "@/app/admin/content-actions";
 import { editorCollections, editorGallery } from "@/lib/cms/content";
 
@@ -24,7 +25,14 @@ export default async function EditGalleryPage({ params, searchParams }: PageProp
       <Link className="cms-back" href="/admin/archivo">
         Volver al archivo
       </Link>
-      <h1>{current ? current.title : "Nueva pieza"}</h1>
+      <header className="cms-heading">
+        <h1>{current ? current.title : "Nueva pieza"}</h1>
+        {current && current.published !== false ? (
+          <a className="button" href="/archivo" target="_blank" rel="noopener noreferrer">
+            Ver en el sitio
+          </a>
+        ) : null}
+      </header>
       {error ? <p className="form-note">{error}</p> : null}
       <EditorForm action={saveGalleryAction}>
         {current ? <input type="hidden" name="slug" value={current.slug} /> : null}
@@ -44,10 +52,8 @@ export default async function EditGalleryPage({ params, searchParams }: PageProp
             ))}
           </select>
         </label>
-        <label className="field">
-          <span>Orden</span>
-          <input name="sortOrder" type="number" defaultValue={current?.sortOrder ?? 0} />
-        </label>
+        <input type="hidden" name="sortOrder" value={current?.sortOrder ?? 0} />
+        <SeoFields title={current?.seoTitle} description={current?.seoDescription} />
         <label className="field cms-check">
           <input type="checkbox" name="published" defaultChecked={current?.published !== false} />
           <span>Visible en la web</span>

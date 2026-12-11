@@ -5,18 +5,17 @@ import { editorAtelier } from "@/lib/cms/content";
 
 export const metadata: Metadata = { title: "Atelier" };
 
-export default async function AtelierAdminPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ guardado?: string }>;
-}) {
+export default async function AtelierAdminPage() {
   const atelier = await editorAtelier();
-  const { guardado } = await searchParams;
 
   return (
     <>
-      <h1>Atelier</h1>
-      {guardado ? <p className="form-note">Datos guardados.</p> : null}
+      <header className="cms-heading">
+        <h1>Atelier</h1>
+        <a className="button" href="/contacto" target="_blank" rel="noopener noreferrer">
+          Ver página
+        </a>
+      </header>
       <EditorForm action={saveAtelierAction}>
         <label className="field">
           <span>Empresa</span>

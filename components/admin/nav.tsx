@@ -32,6 +32,7 @@ const groups = [
     label: "Ajustes",
     links: [
       { href: "/admin/atelier", label: "Atelier" },
+      { href: "/admin/seo", label: "SEO" },
       { href: "/admin/usuarios", label: "Usuarios", admin: true },
     ],
   },

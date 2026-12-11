@@ -13,8 +13,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const collection = await getCollection(slug);
   if (!collection) return { title: "Colección" };
   return pageMeta(
-    `Colección ${collection.name}`,
-    `${collection.summary} Cocinas de madera de la colección ${collection.name}, Basque Wood.`,
+    collection.seoTitle?.trim() || `Colección ${collection.name}`,
+    collection.seoDescription?.trim() ||
+      `${collection.summary} Cocinas de madera de la colección ${collection.name}, Basque Wood.`,
     `/colecciones/${collection.slug}`,
     collection.imageUrl,
   );

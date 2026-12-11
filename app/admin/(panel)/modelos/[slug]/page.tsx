@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { DeleteButton } from "@/components/admin/delete-button";
 import { EditorForm } from "@/components/admin/editor-form";
 import { ImageFields } from "@/components/admin/image-fields";
+import { SeoFields } from "@/components/admin/seo-fields";
 import { ModelGallery } from "@/components/admin/model-gallery";
 import { saveModelAction } from "@/app/admin/content-actions";
 import { editorCollections, editorModelImages, editorModels } from "@/lib/cms/content";
@@ -34,7 +35,19 @@ export default async function EditModelPage({ params, searchParams }: PageProps)
       <Link className="cms-back" href="/admin/modelos">
         Volver a modelos
       </Link>
-      <h1>{current ? current.name : "Nuevo modelo"}</h1>
+      <header className="cms-heading">
+        <h1>{current ? current.name : "Nuevo modelo"}</h1>
+        {current && current.published !== false ? (
+          <a
+            className="button"
+            href={`/colecciones/${current.collectionSlug}/${current.slug}`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Ver en el sitio
+          </a>
+        ) : null}
+      </header>
       {error ? <p className="form-note">{error}</p> : null}
       <EditorForm action={saveModelAction}>
         {current ? <input type="hidden" name="slug" value={current.slug} /> : null}
@@ -62,10 +75,8 @@ export default async function EditModelPage({ params, searchParams }: PageProps)
         </label>
         <ImageFields url={current?.imageUrl} alt={current?.imageAlt} />
         {galleryNote ? <p className="form-note">{galleryNote}</p> : <ModelGallery images={gallery} />}
-        <label className="field">
-          <span>Orden</span>
-          <input name="sortOrder" type="number" defaultValue={current?.sortOrder ?? 0} />
-        </label>
+        <input type="hidden" name="sortOrder" value={current?.sortOrder ?? 0} />
+        <SeoFields title={current?.seoTitle} description={current?.seoDescription} />
         <label className="field cms-check">
           <input type="checkbox" name="published" defaultChecked={current?.published !== false} />
           <span>Visible en la web</span>

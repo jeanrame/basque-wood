@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { DeleteButton } from "@/components/admin/delete-button";
 import { EditorForm } from "@/components/admin/editor-form";
 import { ImageFields } from "@/components/admin/image-fields";
+import { SeoFields } from "@/components/admin/seo-fields";
 import { saveCollectionAction } from "@/app/admin/content-actions";
 import { editorCollections } from "@/lib/cms/content";
 
@@ -23,7 +24,14 @@ export default async function EditCollectionPage({ params, searchParams }: PageP
       <Link className="cms-back" href="/admin/colecciones">
         Volver a colecciones
       </Link>
-      <h1>{current ? current.name : "Nueva colección"}</h1>
+      <header className="cms-heading">
+        <h1>{current ? current.name : "Nueva colección"}</h1>
+        {current && current.published !== false ? (
+          <a className="button" href={`/colecciones/${current.slug}`} target="_blank" rel="noopener noreferrer">
+            Ver en el sitio
+          </a>
+        ) : null}
+      </header>
       {error ? <p className="form-note">{error}</p> : null}
       <EditorForm action={saveCollectionAction}>
         {current ? <input type="hidden" name="slug" value={current.slug} /> : null}
@@ -36,10 +44,8 @@ export default async function EditCollectionPage({ params, searchParams }: PageP
           <textarea name="summary" defaultValue={current?.summary ?? ""} required />
         </label>
         <ImageFields url={current?.imageUrl} alt={current?.imageAlt} />
-        <label className="field">
-          <span>Orden</span>
-          <input name="sortOrder" type="number" defaultValue={current?.sortOrder ?? 0} />
-        </label>
+        <input type="hidden" name="sortOrder" value={current?.sortOrder ?? 0} />
+        <SeoFields title={current?.seoTitle} description={current?.seoDescription} />
         <label className="field cms-check">
           <input type="checkbox" name="published" defaultChecked={current?.published !== false} />
           <span>Visible en la web</span>

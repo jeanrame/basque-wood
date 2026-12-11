@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { OrderList } from "@/components/admin/order-list";
 import { editorProjects } from "@/lib/cms/content";
 
 export const metadata: Metadata = { title: "Proyectos" };
@@ -15,20 +16,18 @@ export default async function ProjectsAdminPage() {
           Nuevo proyecto
         </Link>
       </header>
-      {projects.length === 0 ? (
-        <p>Todavía no hay proyectos.</p>
-      ) : (
-        <ul className="cms-list">
-          {projects.map((project) => (
-            <li key={project.slug}>
-              <Link href={`/admin/proyectos/${project.slug}`}>
-                <strong>{project.title}</strong>
-                <span>{project.published === false ? "Borrador" : project.location || "Visible"}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
+      <p className="cms-muted">El orden queda guardado para cuando estos proyectos se muestren en el sitio.</p>
+      <OrderList
+        kind="projects"
+        emptyLabel="Todavía no hay proyectos."
+        rows={projects.map((project) => ({
+          id: project.slug,
+          href: `/admin/proyectos/${project.slug}`,
+          title: project.title,
+          meta: project.location || undefined,
+          status: project.published === false ? "Borrador" : "Visible",
+        }))}
+      />
     </>
   );
 }

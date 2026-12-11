@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { AccessProvider } from "@/components/admin/access";
+import { CmsToast } from "@/components/admin/cms-toast";
 import { AdminNav } from "@/components/admin/nav";
 import { requireEditor } from "@/lib/cms/session";
 
@@ -12,6 +14,9 @@ export default async function PanelLayout({ children }: { children: React.ReactN
     <div className="cms">
       <AdminNav email={session.email} role={session.role} />
       <div className="cms-main">
+        <Suspense fallback={null}>
+          <CmsToast />
+        </Suspense>
         <AccessProvider role={session.role}>
           {session.role === "viewer" ? (
             <p className="cms-muted">Tu rol es de lectura. Puedes revisar el contenido, no guardarlo.</p>

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { OrderList } from "@/components/admin/order-list";
 import { editorCollections, editorModels } from "@/lib/cms/content";
 
 export const metadata: Metadata = { title: "Modelos" };
@@ -12,23 +13,28 @@ export default async function ModelsAdminPage() {
     <>
       <header className="cms-heading">
         <h1>Modelos</h1>
-        <Link className="button button-fill" href="/admin/modelos/nueva">
-          Nuevo modelo
-        </Link>
+        <div className="cms-heading-actions">
+          <a className="button" href="/colecciones" target="_blank" rel="noopener noreferrer">
+            Ver página
+          </a>
+          <Link className="button button-fill" href="/admin/modelos/nueva">
+            Nuevo modelo
+          </Link>
+        </div>
       </header>
-      <ul className="cms-list">
-        {models.map((model) => (
-          <li key={model.slug}>
-            <Link href={`/admin/modelos/${model.slug}`}>
-              <strong>{model.name}</strong>
-              <span>
-                {names.get(model.collectionSlug) ?? model.collectionSlug}
-                {model.published === false ? " · Borrador" : ""}
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <OrderList
+        kind="models"
+        emptyLabel="Todavía no hay modelos."
+        rows={models.map((model) => ({
+          id: model.slug,
+          href: `/admin/modelos/${model.slug}`,
+          title: model.name,
+          meta: names.get(model.collectionSlug) ?? model.collectionSlug,
+          status: model.published === false ? "Borrador" : "Visible",
+          publicHref:
+            model.published === false ? undefined : `/colecciones/${model.collectionSlug}/${model.slug}`,
+        }))}
+      />
     </>
   );
 }

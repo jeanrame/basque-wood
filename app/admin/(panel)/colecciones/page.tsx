@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { OrderList } from "@/components/admin/order-list";
 import { editorCollections } from "@/lib/cms/content";
 
 export const metadata: Metadata = { title: "Colecciones" };
@@ -11,20 +12,27 @@ export default async function CollectionsAdminPage() {
     <>
       <header className="cms-heading">
         <h1>Colecciones</h1>
-        <Link className="button button-fill" href="/admin/colecciones/nueva">
-          Nueva colección
-        </Link>
+        <div className="cms-heading-actions">
+          <a className="button" href="/colecciones" target="_blank" rel="noopener noreferrer">
+            Ver página
+          </a>
+          <Link className="button button-fill" href="/admin/colecciones/nueva">
+            Nueva colección
+          </Link>
+        </div>
       </header>
-      <ul className="cms-list">
-        {collections.map((collection) => (
-          <li key={collection.slug}>
-            <Link href={`/admin/colecciones/${collection.slug}`}>
-              <strong>{collection.name}</strong>
-              <span>{collection.published === false ? "Borrador" : "Visible"}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <p className="cms-muted">Este mismo orden es el de la portada. Lo de arriba se ve primero.</p>
+      <OrderList
+        kind="collections"
+        emptyLabel="Todavía no hay colecciones."
+        rows={collections.map((collection) => ({
+          id: collection.slug,
+          href: `/admin/colecciones/${collection.slug}`,
+          title: collection.name,
+          status: collection.published === false ? "Borrador" : "Visible",
+          publicHref: collection.published === false ? undefined : `/colecciones/${collection.slug}`,
+        }))}
+      />
     </>
   );
 }

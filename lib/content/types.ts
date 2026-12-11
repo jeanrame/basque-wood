@@ -4,6 +4,8 @@ export type Collection = {
   summary: string;
   imageUrl: string;
   imageAlt?: string;
+  seoTitle?: string;
+  seoDescription?: string;
   sortOrder: number;
   published?: boolean;
 };
@@ -16,6 +18,8 @@ export type KitchenModel = {
   headline: string;
   imageUrl: string;
   imageAlt?: string;
+  seoTitle?: string;
+  seoDescription?: string;
   sortOrder: number;
   published?: boolean;
 };
@@ -40,6 +44,8 @@ export type Project = {
   summary: string;
   imageUrl: string | null;
   imageAlt?: string;
+  seoTitle?: string;
+  seoDescription?: string;
   location: string | null;
   sortOrder: number;
   published?: boolean;
@@ -50,6 +56,8 @@ export type GalleryItem = {
   title: string;
   imageUrl: string;
   imageAlt?: string;
+  seoTitle?: string;
+  seoDescription?: string;
   collectionSlug: string | null;
   sortOrder: number;
   published?: boolean;
@@ -78,7 +86,12 @@ export type Atelier = {
   emailEurope: string;
   emailLatam: string;
   tagline: string;
+  seoTitle?: string;
+  seoDescription?: string;
+  shareImage?: string;
 };
+
+export type SortableKind = "collections" | "models" | "gallery" | "projects";
 
 export type LeadInput = {
   name: string;

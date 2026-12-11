@@ -15,6 +15,8 @@ type CollectionRow = {
   summary: string;
   image_url: string;
   image_alt?: string | null;
+  seo_title?: string | null;
+  seo_description?: string | null;
   sort_order: number;
 };
 
@@ -26,6 +28,8 @@ type ModelRow = {
   headline: string;
   image_url: string;
   image_alt?: string | null;
+  seo_title?: string | null;
+  seo_description?: string | null;
   sort_order: number;
 };
 
@@ -35,6 +39,8 @@ type ProjectRow = {
   summary: string;
   image_url: string | null;
   image_alt?: string | null;
+  seo_title?: string | null;
+  seo_description?: string | null;
   location: string | null;
   sort_order: number;
 };
@@ -44,6 +50,8 @@ type GalleryRow = {
   title: string;
   image_url: string;
   image_alt?: string | null;
+  seo_title?: string | null;
+  seo_description?: string | null;
   collection_slug: string | null;
   sort_order: number;
 };
@@ -57,7 +65,22 @@ type AtelierRow = {
   email_europe: string;
   email_latam: string;
   tagline: string;
+  seo_title?: string | null;
+  seo_description?: string | null;
+  share_image?: string | null;
 };
+
+function seoMissing(message: string) {
+  const text = message.toLowerCase();
+  return text.includes("seo_title") || text.includes("seo_description") || text.includes("share_image");
+}
+
+function seoOf(row: { seo_title?: string | null; seo_description?: string | null }) {
+  return {
+    seoTitle: row.seo_title ?? "",
+    seoDescription: row.seo_description ?? "",
+  };
+}
 
 function fail(table: string, detail: string): never {
   throw new Error(
@@ -82,6 +105,7 @@ function mapCollection(row: CollectionRow): Collection {
     summary: row.summary,
     imageUrl: row.image_url,
     imageAlt: row.image_alt ?? "",
+    ...seoOf(row),
     sortOrder: row.sort_order,
   };
 }
@@ -95,6 +119,7 @@ function mapModel(row: ModelRow): KitchenModel {
     headline: row.headline,
     imageUrl: row.image_url,
     imageAlt: row.image_alt ?? "",
+    ...seoOf(row),
     sortOrder: row.sort_order,
   };
 }
@@ -106,45 +131,45 @@ export function createSupabaseRepository(url: string, anonKey: string): ContentR
 
   return {
     async listCollections() {
-      const rows = await read<CollectionRow[]>(
-        db
-          .from("bw_collections")
-          .select("slug, name, summary, image_url, image_alt, sort_order")
-          .eq("published", true)
-          .order("sort_order"),
-        "bw_collections",
-      );
+      const columns = "slug, name, summary, image_url, image_alt, sort_order";
+      const withSeo = `slug, name, summary, image_url, image_alt, seo_title, seo_description, sort_order`;
+      const first = await db.from("bw_collections").select(withSeo).eq("published", true).order("sort_order");
+      const rows = first.error && seoMissing(first.error.message)
+        ? await read<CollectionRow[]>(db.from("bw_collections").select(columns).eq("published", true).order("sort_order"), "bw_collections")
+        : await read<CollectionRow[]>(Promise.resolve(first), "bw_collections");
       return rows.map(mapCollection);
     },
     async getCollection(slug: string) {
-      const { data, error } = await db
-        .from("bw_collections")
-        .select("slug, name, summary, image_url, image_alt, sort_order")
-        .eq("published", true)
-        .eq("slug", slug)
-        .maybeSingle();
-      if (error) fail("bw_collections", error.message);
-      return data ? mapCollection(data) : null;
+      const columns = "slug, name, summary, image_url, image_alt, sort_order";
+      const withSeo = "slug, name, summary, image_url, image_alt, seo_title, seo_description, sort_order";
+      let result = await db.from("bw_collections").select(withSeo).eq("published", true).eq("slug", slug).maybeSingle();
+      if (result.error && seoMissing(result.error.message)) {
+        result = await db.from("bw_collections").select(columns).eq("published", true).eq("slug", slug).maybeSingle();
+      }
+      if (result.error) fail("bw_collections", result.error.message);
+      return result.data ? mapCollection(result.data) : null;
     },
     async listModels(collectionSlug?: string) {
-      let query = db
-        .from("bw_models")
-        .select("slug, collection_slug, name, summary, headline, image_url, image_alt, sort_order")
-        .eq("published", true)
-        .order("sort_order");
-      if (collectionSlug) query = query.eq("collection_slug", collectionSlug);
-      const rows = await read<ModelRow[]>(query, "bw_models");
-      return rows.map(mapModel);
+      const columns = "slug, collection_slug, name, summary, headline, image_url, image_alt, sort_order";
+      const withSeo = "slug, collection_slug, name, summary, headline, image_url, image_alt, seo_title, seo_description, sort_order";
+      const filtered = (selection: string) => {
+        let query = db.from("bw_models").select(selection).eq("published", true).order("sort_order");
+        if (collectionSlug) query = query.eq("collection_slug", collectionSlug);
+        return query;
+      };
+      const first = await filtered(withSeo);
+      if (first.error && !seoMissing(first.error.message)) fail("bw_models", first.error.message);
+      const settled = first.error ? await filtered(columns) : first;
+      if (settled.error) fail("bw_models", settled.error.message);
+      return ((settled.data ?? []) as unknown as ModelRow[]).map(mapModel);
     },
     async listProjects() {
-      const rows = await read<ProjectRow[]>(
-        db
-          .from("bw_projects")
-          .select("slug, title, summary, image_url, image_alt, location, sort_order")
-          .eq("published", true)
-          .order("sort_order"),
-        "bw_projects",
-      );
+      const columns = "slug, title, summary, image_url, image_alt, location, sort_order";
+      const withSeo = "slug, title, summary, image_url, image_alt, seo_title, seo_description, location, sort_order";
+      const first = await db.from("bw_projects").select(withSeo).eq("published", true).order("sort_order");
+      const rows = first.error && seoMissing(first.error.message)
+        ? await read<ProjectRow[]>(db.from("bw_projects").select(columns).eq("published", true).order("sort_order"), "bw_projects")
+        : await read<ProjectRow[]>(Promise.resolve(first), "bw_projects");
       return rows.map(
         (row): Project => ({
           slug: row.slug,
@@ -152,42 +177,38 @@ export function createSupabaseRepository(url: string, anonKey: string): ContentR
           summary: row.summary,
           imageUrl: row.image_url,
           imageAlt: row.image_alt ?? "",
+          ...seoOf(row),
           location: row.location,
           sortOrder: row.sort_order,
         }),
       );
     },
     async listGallery() {
-      const rows = await read<GalleryRow[]>(
-        db
-          .from("bw_gallery_items")
-          .select("slug, title, image_url, image_alt, collection_slug, sort_order")
-          .eq("published", true)
-          .order("sort_order"),
-        "bw_gallery_items",
-      );
+      const columns = "slug, title, image_url, image_alt, collection_slug, sort_order";
+      const withSeo = "slug, title, image_url, image_alt, seo_title, seo_description, collection_slug, sort_order";
+      const first = await db.from("bw_gallery_items").select(withSeo).eq("published", true).order("sort_order");
+      const rows = first.error && seoMissing(first.error.message)
+        ? await read<GalleryRow[]>(db.from("bw_gallery_items").select(columns).eq("published", true).order("sort_order"), "bw_gallery_items")
+        : await read<GalleryRow[]>(Promise.resolve(first), "bw_gallery_items");
       return rows.map(
         (row): GalleryItem => ({
           slug: row.slug,
           title: row.title,
           imageUrl: row.image_url,
           imageAlt: row.image_alt ?? "",
+          ...seoOf(row),
           collectionSlug: row.collection_slug,
           sortOrder: row.sort_order,
         }),
       );
     },
     async getAtelier() {
-      const row = await read<AtelierRow>(
-        db
-          .from("bw_atelier")
-          .select(
-            "company, address_line_1, address_line_2, phone, phone_href, email_europe, email_latam, tagline",
-          )
-          .eq("id", 1)
-          .single(),
-        "bw_atelier",
-      );
+      const columns = "company, address_line_1, address_line_2, phone, phone_href, email_europe, email_latam, tagline";
+      const withSeo = `${columns}, seo_title, seo_description, share_image`;
+      const first = await db.from("bw_atelier").select(withSeo).eq("id", 1).single();
+      const row = first.error && seoMissing(first.error.message)
+        ? await read<AtelierRow>(db.from("bw_atelier").select(columns).eq("id", 1).single(), "bw_atelier")
+        : await read<AtelierRow>(Promise.resolve(first), "bw_atelier");
       return {
         company: row.company,
         addressLine1: row.address_line_1,
@@ -197,6 +218,9 @@ export function createSupabaseRepository(url: string, anonKey: string): ContentR
         emailEurope: row.email_europe,
         emailLatam: row.email_latam,
         tagline: row.tagline,
+        seoTitle: row.seo_title ?? "",
+        seoDescription: row.seo_description ?? "",
+        shareImage: row.share_image ?? "",
       } satisfies Atelier;
     },
     async createLead(input: LeadInput) {

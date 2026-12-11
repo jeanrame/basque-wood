@@ -17,7 +17,10 @@ import {
   replaceModelImages,
   saveModel,
   saveProject,
+  saveSiteSeo,
+  saveSortOrder,
   setLeadStatus,
+  type SortableKind,
 } from "@/lib/cms/content";
 import type { LeadStatus } from "@/lib/content/types";
 import { saveUploadedImage, saveUploadedImages } from "@/lib/cms/upload";
@@ -69,6 +72,17 @@ async function chosenImage(formData: FormData) {
   return (await saveUploadedImage(formData.get("image"))) || text(formData, "imageUrl");
 }
 
+function seo(formData: FormData) {
+  return {
+    seoTitle: text(formData, "seoTitle").slice(0, 70),
+    seoDescription: text(formData, "seoDescription").slice(0, 160),
+  };
+}
+
+function nextOrder(items: { sortOrder: number }[]) {
+  return items.reduce((max, item) => Math.max(max, item.sortOrder), -1) + 1;
+}
+
 function phoneHref(phone: string) {
   return `tel:${phone.replace(/[^\d+]/g, "")}`;
 }
@@ -93,14 +107,15 @@ export async function saveCollectionAction(_state: EditorState, formData: FormDa
       summary,
       imageUrl: await chosenImage(formData),
       imageAlt: text(formData, "imageAlt"),
-      sortOrder: order(formData),
+      ...seo(formData),
+      sortOrder: existing ? order(formData) : nextOrder(await editorCollections()),
       published: visible(formData),
     });
     refresh();
   } catch (error) {
     return failure(error);
   }
-  redirect("/admin/colecciones");
+  redirect("/admin/colecciones?aviso=guardado");
 }
 
 export async function deleteCollectionAction(formData: FormData) {
@@ -111,7 +126,7 @@ export async function deleteCollectionAction(formData: FormData) {
     rethrowNext(error);
     redirect(`/admin/colecciones/${text(formData, "slug")}?error=${encodeURIComponent(error instanceof Error ? error.message : "No se pudo eliminar.")}`);
   }
-  redirect("/admin/colecciones");
+  redirect("/admin/colecciones?aviso=eliminado");
 }
 
 export async function saveModelAction(_state: EditorState, formData: FormData): Promise<EditorState> {
@@ -136,7 +151,8 @@ export async function saveModelAction(_state: EditorState, formData: FormData): 
       headline: text(formData, "headline"),
       imageUrl: await chosenImage(formData),
       imageAlt: text(formData, "imageAlt"),
-      sortOrder: order(formData),
+      ...seo(formData),
+      sortOrder: existing ? order(formData) : nextOrder(await editorModels()),
       published: visible(formData),
     });
     if (formData.get("galleryTouched") === "1") {
@@ -172,7 +188,7 @@ export async function saveModelAction(_state: EditorState, formData: FormData): 
   } catch (error) {
     return failure(error);
   }
-  redirect("/admin/modelos");
+  redirect("/admin/modelos?aviso=guardado");
 }
 
 export async function deleteModelAction(formData: FormData) {
@@ -184,7 +200,7 @@ export async function deleteModelAction(formData: FormData) {
     rethrowNext(error);
     redirect(`/admin/modelos/${slug}?error=${encodeURIComponent(error instanceof Error ? error.message : "No se pudo eliminar.")}`);
   }
-  redirect("/admin/modelos");
+  redirect("/admin/modelos?aviso=eliminado");
 }
 
 export async function saveGalleryAction(_state: EditorState, formData: FormData): Promise<EditorState> {
@@ -205,15 +221,16 @@ export async function saveGalleryAction(_state: EditorState, formData: FormData)
       title,
       imageUrl: await chosenImage(formData),
       imageAlt: text(formData, "imageAlt"),
+      ...seo(formData),
       collectionSlug: text(formData, "collectionSlug") || null,
-      sortOrder: order(formData),
+      sortOrder: existing ? order(formData) : nextOrder(await editorGallery()),
       published: visible(formData),
     });
     refresh();
   } catch (error) {
     return failure(error);
   }
-  redirect("/admin/archivo");
+  redirect("/admin/archivo?aviso=guardado");
 }
 
 export async function deleteGalleryAction(formData: FormData) {
@@ -225,7 +242,7 @@ export async function deleteGalleryAction(formData: FormData) {
     rethrowNext(error);
     redirect(`/admin/archivo/${slug}?error=${encodeURIComponent(error instanceof Error ? error.message : "No se pudo eliminar.")}`);
   }
-  redirect("/admin/archivo");
+  redirect("/admin/archivo?aviso=eliminado");
 }
 
 export async function saveProjectAction(_state: EditorState, formData: FormData): Promise<EditorState> {
@@ -245,15 +262,16 @@ export async function saveProjectAction(_state: EditorState, formData: FormData)
       summary: text(formData, "summary"),
       imageUrl: (await chosenImage(formData)) || null,
       imageAlt: text(formData, "imageAlt"),
+      ...seo(formData),
       location: text(formData, "location") || null,
-      sortOrder: order(formData),
+      sortOrder: existing ? order(formData) : nextOrder(await editorProjects()),
       published: visible(formData),
     });
     refresh();
   } catch (error) {
     return failure(error);
   }
-  redirect("/admin/proyectos");
+  redirect("/admin/proyectos?aviso=guardado");
 }
 
 export async function deleteProjectAction(formData: FormData) {
@@ -265,7 +283,17 @@ export async function deleteProjectAction(formData: FormData) {
     rethrowNext(error);
     redirect(`/admin/proyectos/${slug}?error=${encodeURIComponent(error instanceof Error ? error.message : "No se pudo eliminar.")}`);
   }
-  redirect("/admin/proyectos");
+  redirect("/admin/proyectos?aviso=eliminado");
+}
+
+export async function saveOrderAction(kind: SortableKind, slugs: string[]): Promise<EditorState> {
+  try {
+    await saveSortOrder(kind, slugs);
+    refresh();
+    return { ok: true };
+  } catch (error) {
+    return failure(error);
+  }
 }
 
 const leadStatuses: LeadStatus[] = ["new", "contacted", "qualified", "closed"];
@@ -278,7 +306,23 @@ export async function setLeadStatusAction(formData: FormData) {
     await setLeadStatus(id, status as LeadStatus);
     refresh();
   }
-  redirect(next);
+  const joiner = next.includes("?") ? "&" : "?";
+  redirect(`${next}${joiner}aviso=mensaje`);
+}
+
+export async function saveSiteSeoAction(_state: EditorState, formData: FormData): Promise<EditorState> {
+  try {
+    const shareUpload = await saveUploadedImage(formData.get("image"));
+    await saveSiteSeo({
+      seoTitle: text(formData, "seoTitle").slice(0, 70),
+      seoDescription: text(formData, "seoDescription").slice(0, 160),
+      shareImage: shareUpload || text(formData, "shareImage"),
+    });
+    refresh();
+  } catch (error) {
+    return failure(error);
+  }
+  redirect("/admin/seo?aviso=guardado");
 }
 
 export async function saveAtelierAction(_state: EditorState, formData: FormData): Promise<EditorState> {
@@ -301,5 +345,5 @@ export async function saveAtelierAction(_state: EditorState, formData: FormData)
   } catch (error) {
     return failure(error);
   }
-  redirect("/admin/atelier?guardado=1");
+  redirect("/admin/atelier?aviso=guardado");
 }

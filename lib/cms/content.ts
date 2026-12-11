@@ -10,14 +10,67 @@ import type {
   LeadStatus,
   ModelImage,
   Project,
+  SortableKind,
 } from "@/lib/content/types";
 import { sendEditorInvite } from "@/lib/cms/invite";
 import { requireAdmin, requireEditor, requireWriter } from "@/lib/cms/session";
 import { isEditorRole, type EditorRole } from "@/lib/cms/roles";
+
+export type { SortableKind };
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 function byOrder<T extends { sortOrder: number }>(items: T[]) {
   return [...items].sort((a, b) => a.sortOrder - b.sortOrder);
+}
+
+function missingSeoColumn(message: string) {
+  const text = message.toLowerCase();
+  return (
+    (text.includes("seo_title") || text.includes("seo_description") || text.includes("share_image")) &&
+    (text.includes("column") ||
+      text.includes("schema cache") ||
+      text.includes("could not find") ||
+      text.includes("does not exist"))
+  );
+}
+
+function seoFields(row: object) {
+  const record = row as { seo_title?: string | null; seo_description?: string | null };
+  return {
+    seoTitle: record.seo_title ?? "",
+    seoDescription: record.seo_description ?? "",
+  };
+}
+
+async function rowsOrLegacy<T>(
+  full: PromiseLike<{ data: T[] | null; error: { message: string } | null }>,
+  legacy: () => PromiseLike<{ data: T[] | null; error: { message: string } | null }>,
+) {
+  const first = await full;
+  if (!first.error) return first.data ?? [];
+  if (!missingSeoColumn(first.error.message)) throw new Error(humanize(first.error.message));
+  const second = await legacy();
+  if (second.error) throw new Error(humanize(second.error.message));
+  return second.data ?? [];
+}
+
+async function upsertContent(
+  db: Awaited<ReturnType<typeof editorDb>>,
+  table: "bw_collections" | "bw_models" | "bw_projects" | "bw_gallery_items",
+  row: Record<string, unknown>,
+) {
+  if (!db) return;
+  const { error } = await db.from(table).upsert(row);
+  if (!error) return;
+  if (!missingSeoColumn(error.message)) throw new Error(humanize(error.message));
+  const rest = { ...row };
+  delete rest.seo_title;
+  delete rest.seo_description;
+  const retry = await db.from(table).upsert(rest);
+  if (retry.error) throw new Error(humanize(retry.error.message));
+  if (String(row.seo_title ?? "").trim() || String(row.seo_description ?? "").trim()) {
+    throw new Error("El contenido se guardó. Para el título SEO, ejecuta supabase/migrations/0006_seo.sql.");
+  }
 }
 
 function humanize(message: string) {
@@ -45,18 +98,18 @@ async function editorDb() {
 export async function editorCollections() {
   const db = await editorDb();
   if (!db) return byOrder((await readLocalStore()).collections);
-  const { data, error } = await db
-    .from("bw_collections")
-    .select("slug, name, summary, image_url, image_alt, sort_order, published")
-    .order("sort_order");
-  if (error) throw new Error(humanize(error.message));
-  return (data ?? []).map(
+  const data = await rowsOrLegacy(
+    db.from("bw_collections").select("slug, name, summary, image_url, image_alt, seo_title, seo_description, sort_order, published").order("sort_order"),
+    () => db.from("bw_collections").select("slug, name, summary, image_url, image_alt, sort_order, published").order("sort_order"),
+  );
+  return data.map(
     (row): Collection => ({
       slug: row.slug,
       name: row.name,
       summary: row.summary,
       imageUrl: row.image_url,
       imageAlt: row.image_alt ?? "",
+      ...seoFields(row),
       sortOrder: row.sort_order,
       published: row.published,
     }),
@@ -66,12 +119,11 @@ export async function editorCollections() {
 export async function editorModels() {
   const db = await editorDb();
   if (!db) return byOrder((await readLocalStore()).models);
-  const { data, error } = await db
-    .from("bw_models")
-    .select("slug, collection_slug, name, summary, headline, image_url, image_alt, sort_order, published")
-    .order("sort_order");
-  if (error) throw new Error(humanize(error.message));
-  return (data ?? []).map(
+  const data = await rowsOrLegacy(
+    db.from("bw_models").select("slug, collection_slug, name, summary, headline, image_url, image_alt, seo_title, seo_description, sort_order, published").order("sort_order"),
+    () => db.from("bw_models").select("slug, collection_slug, name, summary, headline, image_url, image_alt, sort_order, published").order("sort_order"),
+  );
+  return data.map(
     (row): KitchenModel => ({
       slug: row.slug,
       collectionSlug: row.collection_slug,
@@ -80,6 +132,7 @@ export async function editorModels() {
       headline: row.headline,
       imageUrl: row.image_url,
       imageAlt: row.image_alt ?? "",
+      ...seoFields(row),
       sortOrder: row.sort_order,
       published: row.published,
     }),
@@ -89,18 +142,18 @@ export async function editorModels() {
 export async function editorProjects() {
   const db = await editorDb();
   if (!db) return byOrder((await readLocalStore()).projects);
-  const { data, error } = await db
-    .from("bw_projects")
-    .select("slug, title, summary, image_url, image_alt, location, sort_order, published")
-    .order("sort_order");
-  if (error) throw new Error(humanize(error.message));
-  return (data ?? []).map(
+  const data = await rowsOrLegacy(
+    db.from("bw_projects").select("slug, title, summary, image_url, image_alt, seo_title, seo_description, location, sort_order, published").order("sort_order"),
+    () => db.from("bw_projects").select("slug, title, summary, image_url, image_alt, location, sort_order, published").order("sort_order"),
+  );
+  return data.map(
     (row): Project => ({
       slug: row.slug,
       title: row.title,
       summary: row.summary,
       imageUrl: row.image_url,
       imageAlt: row.image_alt ?? "",
+      ...seoFields(row),
       location: row.location,
       sortOrder: row.sort_order,
       published: row.published,
@@ -111,17 +164,17 @@ export async function editorProjects() {
 export async function editorGallery() {
   const db = await editorDb();
   if (!db) return byOrder((await readLocalStore()).gallery);
-  const { data, error } = await db
-    .from("bw_gallery_items")
-    .select("slug, title, image_url, image_alt, collection_slug, sort_order, published")
-    .order("sort_order");
-  if (error) throw new Error(humanize(error.message));
-  return (data ?? []).map(
+  const data = await rowsOrLegacy(
+    db.from("bw_gallery_items").select("slug, title, image_url, image_alt, seo_title, seo_description, collection_slug, sort_order, published").order("sort_order"),
+    () => db.from("bw_gallery_items").select("slug, title, image_url, image_alt, collection_slug, sort_order, published").order("sort_order"),
+  );
+  return data.map(
     (row): GalleryItem => ({
       slug: row.slug,
       title: row.title,
       imageUrl: row.image_url,
       imageAlt: row.image_alt ?? "",
+      ...seoFields(row),
       collectionSlug: row.collection_slug,
       sortOrder: row.sort_order,
       published: row.published,
@@ -205,16 +258,17 @@ export async function saveCollection(record: Collection) {
     await writeLocalStore(store);
     return;
   }
-  const { error } = await db.from("bw_collections").upsert({
+  await upsertContent(db, "bw_collections", {
     slug: record.slug,
     name: record.name,
     summary: record.summary,
     image_url: record.imageUrl,
     image_alt: record.imageAlt ?? "",
+    seo_title: record.seoTitle ?? "",
+    seo_description: record.seoDescription ?? "",
     sort_order: record.sortOrder,
     published: record.published !== false,
   });
-  if (error) throw new Error(humanize(error.message));
 }
 
 export async function deleteCollection(slug: string) {
@@ -249,7 +303,7 @@ export async function saveModel(record: KitchenModel) {
     await writeLocalStore(store);
     return;
   }
-  const { error } = await db.from("bw_models").upsert({
+  await upsertContent(db, "bw_models", {
     slug: record.slug,
     collection_slug: record.collectionSlug,
     name: record.name,
@@ -257,10 +311,11 @@ export async function saveModel(record: KitchenModel) {
     headline: record.headline,
     image_url: record.imageUrl,
     image_alt: record.imageAlt ?? "",
+    seo_title: record.seoTitle ?? "",
+    seo_description: record.seoDescription ?? "",
     sort_order: record.sortOrder,
     published: record.published !== false,
   });
-  if (error) throw new Error(humanize(error.message));
 }
 
 export async function deleteModel(slug: string) {
@@ -288,17 +343,18 @@ export async function saveProject(record: Project) {
     await writeLocalStore(store);
     return;
   }
-  const { error } = await db.from("bw_projects").upsert({
+  await upsertContent(db, "bw_projects", {
     slug: record.slug,
     title: record.title,
     summary: record.summary,
     image_url: record.imageUrl,
     image_alt: record.imageAlt ?? "",
+    seo_title: record.seoTitle ?? "",
+    seo_description: record.seoDescription ?? "",
     location: record.location,
     sort_order: record.sortOrder,
     published: record.published !== false,
   });
-  if (error) throw new Error(humanize(error.message));
 }
 
 export async function deleteProject(slug: string) {
@@ -325,16 +381,17 @@ export async function saveGalleryItem(record: GalleryItem) {
     await writeLocalStore(store);
     return;
   }
-  const { error } = await db.from("bw_gallery_items").upsert({
+  await upsertContent(db, "bw_gallery_items", {
     slug: record.slug,
     title: record.title,
     image_url: record.imageUrl,
     image_alt: record.imageAlt ?? "",
+    seo_title: record.seoTitle ?? "",
+    seo_description: record.seoDescription ?? "",
     collection_slug: record.collectionSlug,
     sort_order: record.sortOrder,
     published: record.published !== false,
   });
-  if (error) throw new Error(humanize(error.message));
 }
 
 export async function deleteGalleryItem(slug: string) {
@@ -355,7 +412,7 @@ export async function saveAtelier(record: Atelier) {
   const db = await editorDb();
   if (!db) {
     const store = await readLocalStore();
-    store.atelier = record;
+    store.atelier = { ...store.atelier, ...record };
     await writeLocalStore(store);
     return;
   }
@@ -371,6 +428,91 @@ export async function saveAtelier(record: Atelier) {
     tagline: record.tagline,
   });
   if (error) throw new Error(humanize(error.message));
+}
+
+const sortTables = {
+  collections: "bw_collections",
+  models: "bw_models",
+  gallery: "bw_gallery_items",
+  projects: "bw_projects",
+} as const;
+
+export async function saveSortOrder(kind: SortableKind, slugs: string[]) {
+  await requireWriter();
+  const unique = slugs.filter((slug, index) => slug && slugs.indexOf(slug) === index);
+  const db = await editorDb();
+  if (!db) {
+    const store = await readLocalStore();
+    const rank = new Map(unique.map((slug, index) => [slug, index]));
+    const place = <T extends { slug: string; sortOrder: number }>(items: T[]) =>
+      items
+        .map((item) => ({
+          ...item,
+          sortOrder: rank.get(item.slug) ?? item.sortOrder + unique.length,
+        }))
+        .sort((a, b) => a.sortOrder - b.sortOrder);
+    if (kind === "collections") store.collections = place(store.collections);
+    else if (kind === "models") store.models = place(store.models);
+    else if (kind === "gallery") store.gallery = place(store.gallery);
+    else store.projects = place(store.projects);
+    await writeLocalStore(store);
+    return;
+  }
+  for (const [index, slug] of unique.entries()) {
+    const { error } = await db.from(sortTables[kind]).update({ sort_order: index }).eq("slug", slug);
+    if (error) throw new Error(humanize(error.message));
+  }
+}
+
+export async function editorSiteSeo() {
+  const db = await editorDb();
+  if (!db) {
+    const atelier = (await readLocalStore()).atelier;
+    return {
+      seoTitle: atelier.seoTitle ?? "",
+      seoDescription: atelier.seoDescription ?? "",
+      shareImage: atelier.shareImage ?? "",
+    };
+  }
+  const { data, error } = await db
+    .from("bw_atelier")
+    .select("seo_title, seo_description, share_image")
+    .eq("id", 1)
+    .maybeSingle();
+  if (error) {
+    if (missingSeoColumn(error.message)) return { seoTitle: "", seoDescription: "", shareImage: "" };
+    throw new Error(humanize(error.message));
+  }
+  return {
+    seoTitle: data?.seo_title ?? "",
+    seoDescription: data?.seo_description ?? "",
+    shareImage: data?.share_image ?? "",
+  };
+}
+
+export async function saveSiteSeo(record: { seoTitle: string; seoDescription: string; shareImage: string }) {
+  await requireWriter();
+  const db = await editorDb();
+  if (!db) {
+    const store = await readLocalStore();
+    store.atelier = { ...store.atelier, ...record };
+    await writeLocalStore(store);
+    return;
+  }
+  const { error } = await db
+    .from("bw_atelier")
+    .update({
+      seo_title: record.seoTitle,
+      seo_description: record.seoDescription,
+      share_image: record.shareImage,
+    })
+    .eq("id", 1);
+  if (error) {
+    if (missingSeoColumn(error.message)) {
+      throw new Error("Falta la sección SEO en Supabase. Ejecuta supabase/migrations/0006_seo.sql.");
+    }
+    throw new Error(humanize(error.message));
+  }
 }
 
 function storagePath(url: string) {
