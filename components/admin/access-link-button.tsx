@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { editorAccessLinkAction } from "@/app/admin/editor-actions";
 
-export function AccessLinkButton({ email }: { email: string }) {
+export function AccessLinkButton({ email, quiet = false }: { email: string; quiet?: boolean }) {
   const [pending, setPending] = useState(false);
   const [link, setLink] = useState("");
   const [copied, setCopied] = useState(false);
@@ -30,8 +30,8 @@ export function AccessLinkButton({ email }: { email: string }) {
   }
 
   return (
-    <div className="cms-access-link">
-      <button className="button button-line" type="button" onClick={create} disabled={pending}>
+    <div className={quiet ? "cms-access-link is-quiet" : "cms-access-link"}>
+      <button className={quiet ? "cms-text-button" : "button button-line"} type="button" onClick={create} disabled={pending}>
         {pending ? "Creando…" : "Copiar enlace"}
       </button>
       {copied ? <span>Enlace copiado. Mándalo solo a esa persona; caduca pronto.</span> : null}

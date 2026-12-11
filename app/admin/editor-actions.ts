@@ -23,7 +23,7 @@ export async function addEditorAction(formData: FormData) {
   const email = String(formData.get("email") ?? "");
   let result: Awaited<ReturnType<typeof addEditor>>;
   try {
-    result = await addEditor(email, roleFrom(formData));
+    result = await addEditor(email, roleFrom(formData), String(formData.get("fullName") ?? ""));
   } catch (error) {
     redirect(`${usersPath}?error=${encodeURIComponent(message(error))}`);
   }

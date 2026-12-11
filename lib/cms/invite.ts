@@ -54,16 +54,27 @@ function adminClient() {
   });
 }
 
-export async function sendEditorInvite(email: string) {
+export async function sendEditorInvite(email: string, fullName = "") {
   const admin = adminClient();
   if (!admin) throw new Error("El servidor no puede enviar invitaciones todavía.");
 
   const redirectTo = inviteRedirectUrl();
-  const invited = await admin.auth.admin.inviteUserByEmail(email, { redirectTo });
+  const name = fullName.trim();
+  const data = name ? { full_name: name } : undefined;
+  const invited = await admin.auth.admin.inviteUserByEmail(email, { redirectTo, data });
   if (!invited.error) return;
 
   const mapped = inviteError(invited.error.message);
   if (mapped !== "exists") throw new Error(mapped);
+
+  if (name) {
+    const existing = await findAuthUser(email);
+    if (existing) {
+      await admin.auth.admin.updateUserById(existing.id, {
+        user_metadata: { ...existing.user_metadata, full_name: name },
+      });
+    }
+  }
 
   const magic = await admin.auth.signInWithOtp({
     email,
@@ -72,9 +83,24 @@ export async function sendEditorInvite(email: string) {
   if (magic.error) throw new Error(inviteError(magic.error.message));
 }
 
+async function findAuthUser(email: string) {
+  const admin = adminClient();
+  if (!admin) return null;
+  const normalized = email.trim().toLowerCase();
+  for (let page = 1; page <= 10; page += 1) {
+    const listed = await admin.auth.admin.listUsers({ page, perPage: 200 });
+    if (listed.error || listed.data.users.length === 0) return null;
+    const user = listed.data.users.find((item) => item.email?.toLowerCase() === normalized);
+    if (user) return user;
+    if (listed.data.users.length < 200) return null;
+  }
+  return null;
+}
+
 export type EditorPresence = {
   accepted: boolean;
   lastSignInAt: string | null;
+  fullName: string;
 };
 
 export async function editorPresence(emails: string[]) {
@@ -90,9 +116,11 @@ export async function editorPresence(emails: string[]) {
     for (const user of listed.data.users) {
       const email = user.email?.toLowerCase();
       if (!email || !wanted.has(email)) continue;
+      const storedName = user.user_metadata?.full_name;
       found.set(email, {
         accepted: Boolean(user.last_sign_in_at),
         lastSignInAt: user.last_sign_in_at ?? null,
+        fullName: typeof storedName === "string" ? storedName.trim() : "",
       });
     }
     if (listed.data.users.length < 200 || found.size === wanted.size) break;

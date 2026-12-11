@@ -630,6 +630,12 @@ export async function listEditors(): Promise<EditorAccount[] | null> {
   }));
 }
 
+function cleanName(value: string) {
+  const name = value.trim().replace(/\s+/g, " ");
+  if (name.length > 80) throw new Error("El nombre es demasiado largo.");
+  return name;
+}
+
 function cleanEmail(email: string) {
   const normalized = email.trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) {
@@ -653,9 +659,10 @@ async function keepOneAdmin(email: string, nextIsAdmin: boolean) {
   }
 }
 
-export async function addEditor(email: string, role: EditorRole) {
+export async function addEditor(email: string, role: EditorRole, fullName = "") {
   await requireAdmin();
   const normalized = cleanEmail(email);
+  const name = cleanName(fullName);
   const db = await editorDatabase();
   let legacy = false;
   let { error } = await db.from("bw_editors").insert({ email: normalized, role, active: true });
@@ -671,7 +678,7 @@ export async function addEditor(email: string, role: EditorRole) {
     throw new Error(humanize(error.message));
   }
   try {
-    await sendEditorInvite(normalized);
+    await sendEditorInvite(normalized, name);
   } catch (inviteFailure) {
     const detail = inviteFailure instanceof Error ? inviteFailure.message : "No se pudo enviar el correo.";
     throw new Error(`La persona quedó autorizada, pero el correo no salió. ${detail}`);
@@ -716,6 +723,6 @@ export async function removeEditor(email: string) {
   const removed = await db.from("bw_editors").delete({ count: "exact" }).eq("email", normalized);
   if (removed.error) throw new Error(humanize(removed.error.message));
   if (removed.count === 0) {
-    throw new Error("Se cerró su cuenta de acceso, pero sigue en la lista. Vuelve a pulsar Quitar acceso.");
+    throw new Error("Se cerró su cuenta de acceso, pero sigue en la lista. Vuelve a pulsar Eliminar.");
   }
 }

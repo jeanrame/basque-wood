@@ -3,16 +3,16 @@
 export function RemoveAccessButton({ email }: { email: string }) {
   return (
     <button
-      className="cms-person-remove"
+      className="cms-delete-user"
       type="submit"
       onClick={(event) => {
         const confirmed = window.confirm(
-          `¿Quitar el acceso de ${email}? Deja de poder entrar al CMS, aunque ya tenga contraseña.`,
+          `¿Eliminar a ${email}? Deja de poder entrar al CMS, aunque ya tenga contraseña.`,
         );
         if (!confirmed) event.preventDefault();
       }}
     >
-      Quitar acceso
+      Eliminar
     </button>
   );
 }
