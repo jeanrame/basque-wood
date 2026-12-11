@@ -915,23 +915,48 @@ body:has(.cms) {
 
 .password-field { position: relative; }
 
-.password-field input { padding-right: 92px; }
+.password-field input { padding-right: 48px; }
 
 .password-field button {
   position: absolute;
   top: 50%;
-  right: 8px;
+  right: 6px;
   transform: translateY(-50%);
-  min-height: 32px;
-  padding: 4px 10px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
   border: 0;
   border-radius: 8px;
   background: transparent;
   color: #171717;
-  font: inherit;
-  font-size: 13px;
   cursor: pointer;
 }
+
+.password-mark {
+  display: grid;
+  width: 22px;
+  height: 22px;
+}
+
+.password-mark svg {
+  grid-area: 1 / 1;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+
+.password-mark .is-planks { opacity: 0; transform: scale(0.92); }
+
+.password-mark.is-open .is-log { opacity: 0; transform: scale(0.92); }
+
+.password-mark.is-open .is-planks { opacity: 1; transform: none; }
 
 .cms-check { flex-direction: row; align-items: center; }
 
