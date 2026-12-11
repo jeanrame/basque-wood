@@ -39,7 +39,7 @@ export default async function UsersPage({
       ) : (
         <>
           <p className="cms-muted">
-            Al invitar, esa persona abre el enlace y elige su propia contraseña. Si el correo no sale, usa Copiar enlace y mándaselo tú.
+            Al invitar, esa persona recibe un correo para elegir su contraseña. Si no llega, usa Copiar enlace y mándaselo tú.
           </p>
           <ul className="cms-list">
             {editors.map((editor) => {

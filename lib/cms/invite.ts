@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
+import { sendAccessEmail } from "@/lib/cms/mail";
 import { siteUrl } from "@/lib/site";
 import { supabaseEnv } from "@/lib/supabase/env";
 
@@ -31,27 +32,8 @@ function inviteError(message: string) {
 }
 
 export async function sendEditorInvite(email: string) {
-  const env = supabaseEnv();
-  const key = serviceKey();
-  if (!env || !key) {
-    throw new Error("El servidor no puede enviar invitaciones todavía.");
-  }
-
-  const redirectTo = `${siteUrl()}/auth/callback`;
-  const admin = createClient(env.url, key, {
-    auth: { persistSession: false, autoRefreshToken: false, flowType: "implicit" },
-  });
-  const invited = await admin.auth.admin.inviteUserByEmail(email, { redirectTo });
-  if (!invited.error) return;
-
-  const mapped = inviteError(invited.error.message);
-  if (mapped !== "exists") throw new Error(mapped);
-
-  const magic = await admin.auth.signInWithOtp({
-    email,
-    options: { emailRedirectTo: redirectTo, shouldCreateUser: false },
-  });
-  if (magic.error) throw new Error(inviteError(magic.error.message));
+  const link = await createEditorAccessLink(email);
+  await sendAccessEmail(email, link);
 }
 
 export async function createEditorAccessLink(email: string) {
