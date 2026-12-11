@@ -12,7 +12,7 @@ import type {
   Project,
   SortableKind,
 } from "@/lib/content/types";
-import { sendEditorInvite } from "@/lib/cms/invite";
+import { revokeEditorAuth, sendEditorInvite } from "@/lib/cms/invite";
 import { requireAdmin, requireEditor, requireWriter } from "@/lib/cms/session";
 import { isEditorRole, type EditorRole } from "@/lib/cms/roles";
 
@@ -711,7 +711,11 @@ export async function removeEditor(email: string) {
     throw new Error("No puedes quitar tu propio acceso.");
   }
   await keepOneAdmin(normalized, false);
+  await revokeEditorAuth(normalized);
   const db = await editorDatabase();
-  const { error } = await db.from("bw_editors").delete().eq("email", normalized);
-  if (error) throw new Error(humanize(error.message));
+  const removed = await db.from("bw_editors").delete({ count: "exact" }).eq("email", normalized);
+  if (removed.error) throw new Error(humanize(removed.error.message));
+  if (removed.count === 0) {
+    throw new Error("Se cerró su cuenta de acceso, pero sigue en la lista. Vuelve a pulsar Quitar acceso.");
+  }
 }

@@ -75,5 +75,5 @@ export async function removeEditorAction(formData: FormData) {
     redirect(`${usersPath}?error=${encodeURIComponent(message(error))}`);
   }
   revalidatePath(usersPath);
-  redirect(usersPath);
+  redirect(`${usersPath}?guardado=quitado`);
 }

@@ -101,6 +101,24 @@ export async function editorPresence(emails: string[]) {
   return found;
 }
 
+export async function revokeEditorAuth(email: string) {
+  const admin = adminClient();
+  if (!admin) throw new Error("El servidor no puede quitar el acceso todavía.");
+  const normalized = email.trim().toLowerCase();
+
+  for (let page = 1; page <= 10; page += 1) {
+    const listed = await admin.auth.admin.listUsers({ page, perPage: 200 });
+    if (listed.error) throw new Error("No se pudo cerrar la cuenta. Sigue pudiendo entrar.");
+    const user = listed.data.users.find((item) => item.email?.toLowerCase() === normalized);
+    if (user) {
+      const removed = await admin.auth.admin.deleteUser(user.id, false);
+      if (removed.error) throw new Error("No se pudo quitar la cuenta. Sigue pudiendo entrar.");
+      return;
+    }
+    if (listed.data.users.length < 200) return;
+  }
+}
+
 export async function createEditorAccessLink(email: string) {
   const admin = adminClient();
   if (!admin) throw new Error("El servidor no puede crear el enlace todavía.");
