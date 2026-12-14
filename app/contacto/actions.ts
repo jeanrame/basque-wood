@@ -32,6 +32,9 @@ export async function submitLead(_previous: LeadState, formData: FormData): Prom
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return { ok: false, error: "Escribe un correo válido." };
   }
+  if (company.length < 2) return { ok: false, error: "Escribe el nombre de la empresa." };
+  if (address.length < 5) return { ok: false, error: "Escribe la dirección postal." };
+  if (postalCode.length < 3) return { ok: false, error: "Escribe el código postal." };
   if (!roles.has(role)) return { ok: false, error: "Elige tu cargo." };
   if (role === "Otro" && roleDetail.length < 2) {
     return { ok: false, error: "Cuéntanos cuál es tu perfil." };

@@ -37,7 +37,7 @@ export function ContactForm() {
       </label>
       <label className="field">
         <span>Nombre de Empresa</span>
-        <input name="company" autoComplete="organization" placeholder="Empresa" />
+        <input name="company" autoComplete="organization" placeholder="Empresa" required />
       </label>
       <label className="field">
         <span>Su cargo</span>
@@ -70,11 +70,11 @@ export function ContactForm() {
       <div className="field-row">
         <label className="field">
           <span>Dirección Postal</span>
-          <input name="address" autoComplete="street-address" placeholder="Dirección" />
+          <input name="address" autoComplete="street-address" placeholder="Dirección" required />
         </label>
         <label className="field">
           <span>Código Postal</span>
-          <input name="postalCode" autoComplete="postal-code" placeholder="Código" />
+          <input name="postalCode" autoComplete="postal-code" placeholder="Código" required />
         </label>
       </div>
       <label className="field">
