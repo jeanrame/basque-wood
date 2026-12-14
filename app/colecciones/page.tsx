@@ -2,11 +2,12 @@ import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { listCollections, listModels } from "@/lib/content";
+import { familyLine } from "@/lib/content/public-copy";
 import { pageMeta, photoAlt } from "@/lib/site";
 
 export const metadata = pageMeta(
-  "Colecciones de cocinas",
-  "Tres colecciones de cocinas de madera a medida: Insignia, Esenciales y Clásicas. Basque Wood, Navarra.",
+  "Familias",
+  "Tres familias de cocinas de madera a medida: Insignia, Esenciales y Clásicas. Basque Wood, Navarra.",
   "/colecciones",
 );
 
@@ -22,6 +23,10 @@ export default async function CollectionsPage() {
           <br />
           Una misma esencia.
         </h1>
+        <p className="lede wide">
+          Explora nuestras líneas de mobiliario de cocina a medida y descubre el estilo que mejor se
+          adapta a tu proyecto de vivienda o interiorismo.
+        </p>
       </section>
       <div className="collection-rows">
         {collections.map((collection, index) => {
@@ -29,7 +34,10 @@ export default async function CollectionsPage() {
             .filter((model) => model.collectionSlug === collection.slug)
             .map((model) => model.name);
           return (
-            <article key={collection.slug} className="collection-row">
+            <article
+              key={collection.slug}
+              className={index % 2 === 0 ? "collection-row is-light" : "collection-row is-dark"}
+            >
               <Image
                 src={collection.imageUrl}
                 alt={photoAlt(collection.imageAlt, `Cocina de la colección ${collection.name}`)}
@@ -41,10 +49,10 @@ export default async function CollectionsPage() {
                   {String(index + 1).padStart(2, "0")} / Colección
                 </p>
                 <h2>{collection.name}</h2>
-                <p>{collection.summary}</p>
+                <p>{familyLine(collection.slug, collection.summary)}</p>
                 <p className="model-names">{names.join(" · ")}</p>
                 <Link className="button button-line" href={`/colecciones/${collection.slug}`}>
-                  Explorar {collection.name} →
+                  Descubrir {collection.name} →
                 </Link>
               </div>
             </article>

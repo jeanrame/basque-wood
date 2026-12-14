@@ -132,7 +132,7 @@ export default async function ModelPage({ params }: PageProps) {
           "@type": "BreadcrumbList",
           itemListElement: [
             { "@type": "ListItem", position: 1, name: "Inicio", item: "/" },
-            { "@type": "ListItem", position: 2, name: "Colecciones", item: "/colecciones" },
+            { "@type": "ListItem", position: 2, name: "Familias", item: "/colecciones" },
             {
               "@type": "ListItem",
               position: 3,

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { cookies } from "next/headers";
 import { Archivo, Cormorant_Garamond, PT_Serif } from "next/font/google";
 import { SiteChrome } from "@/components/site-chrome";
 import { SiteFooter } from "@/components/site-footer";
@@ -69,11 +70,14 @@ export const viewport: Viewport = {
   themeColor: "#202e22",
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const jar = await cookies();
+  const catalog = jar.get("bw_distributor")?.value === "granted";
+
   return (
     <html lang="es" className={`${archivo.variable} ${display.variable} ${serif.variable}`}>
       <body>
-        <SiteChrome header={<SiteHeader />} footer={<SiteFooter />}>
+        <SiteChrome header={<SiteHeader catalog={catalog} />} footer={<SiteFooter />}>
           {children}
         </SiteChrome>
       </body>

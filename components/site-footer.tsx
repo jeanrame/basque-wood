@@ -31,8 +31,6 @@ export async function SiteFooter() {
               {item.label}
             </Link>
           ))}
-          <Link href="/catalogo">Distribuidores</Link>
-          <Link href="/admin">Edición</Link>
         </div>
       </div>
       <div>

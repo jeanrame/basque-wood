@@ -1,46 +1,76 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { listGallery } from "@/lib/content";
-import { pageMeta, photoAlt } from "@/lib/site";
+import { listProjects } from "@/lib/content";
+import { archiveProjects } from "@/lib/content/public-copy";
+import { pageMeta } from "@/lib/site";
 
 export const metadata = pageMeta(
   "Archivo",
-  "Archivo de materiales, colecciones y detalles de ebanistería de Basque Wood.",
+  "Proyectos de Basque Wood: cocinas de madera que convierten una idea en un espacio con carácter.",
   "/archivo",
+  "/images/archivo-hero.jpg",
 );
 
 export default async function ArchivePage() {
-  const gallery = await listGallery();
+  const stored = await listProjects();
+  const projects =
+    stored.length > 0
+      ? stored.map((project) => {
+          const year = /^\d{4}$/.test(project.summary.trim()) ? project.summary.trim() : "";
+          return {
+            title: project.title,
+            year,
+            note: year ? "" : project.summary,
+            location: project.location ?? "",
+          };
+        })
+      : archiveProjects.map((project) => ({ ...project, note: "" }));
 
   return (
     <main>
-      <section className="interior tight">
-        <p className="eyebrow">Basque Wood / Archivo</p>
-        <h1 className="display">Archivo</h1>
-        <p className="lede">Materiales, colecciones y detalles del oficio.</p>
+      <section className="archive-hero">
+        <div>
+          <p className="eyebrow">Basque Wood / Archivo</p>
+          <h1 className="display">
+            Proyectos que
+            <br />
+            inspiran. Madera que
+            <br />
+            transforma.
+          </h1>
+          <p className="lede wide">
+            En Basque Wood, convertimos cada idea en un espacio con carácter. Explora nuestros
+            proyectos y descubre cómo la madera aporta calidez, personalidad y belleza a cada
+            rincón.
+          </p>
+        </div>
+        <Image
+          src="/images/archivo-hero.jpg"
+          alt="Cocina de madera con isla de mármol, vitrinas iluminadas y ventana al patio."
+          width={640}
+          height={420}
+          priority
+        />
       </section>
-      <section className="mosaic">
-        {gallery.map((item, index) => (
-          <figure
-            key={item.slug}
-            className={index < 6 ? `mosaic-slot mosaic-slot-${index + 1}` : "mosaic-rest"}
-          >
-            <Image
-              src={item.imageUrl}
-              alt={photoAlt(item.imageAlt, item.title)}
-              width={900}
-              height={640}
-            />
-            <figcaption>{item.title}</figcaption>
-          </figure>
+      <ul className="project-list">
+        {projects.map((project) => (
+          <li key={project.title}>
+            <div>
+              <span className="project-name">{project.title}</span>
+              {project.year ? <span className="project-year">{project.year}</span> : null}
+              {project.note ? <span className="project-year">{project.note}</span> : null}
+            </div>
+            {project.location ? <span className="project-place">{project.location}</span> : null}
+          </li>
         ))}
-      </section>
+      </ul>
       <section className="closing">
         <h2>Tu forma de vivir, nuestro punto de partida.</h2>
         <Link className="button button-dark" href="/contacto">
           Hablemos de tu proyecto →
         </Link>
+        <Image src="/images/sheep-pair.jpg" alt="" width={310} height={132} className="closing-mark" aria-hidden="true" />
       </section>
     </main>
   );

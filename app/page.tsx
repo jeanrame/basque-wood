@@ -3,6 +3,7 @@ import Link from "next/link";
 import { JsonLd } from "@/components/json-ld";
 import { Reveal } from "@/components/reveal";
 import { getAtelier, listCollections, listModels } from "@/lib/content";
+import { homeLine } from "@/lib/content/public-copy";
 import { photoAlt, siteUrl } from "@/lib/site";
 
 const pillars = [
@@ -113,7 +114,7 @@ export default async function HomePage() {
 
       <section className="section" aria-labelledby="colecciones-titulo">
         <p id="colecciones-titulo" className="section-label">
-          Tres colecciones. Una misma esencia.
+          Tres familias. Una misma esencia.
         </p>
         <div className="collection-grid">
           {cards.map(({ collection, models }, index) => (
@@ -128,7 +129,7 @@ export default async function HomePage() {
                 />
                 <h2>{collection.name}</h2>
                 {models.length ? <p className="collection-models">{models.map((model) => model.name).join(" · ")}</p> : null}
-                <p>{collection.summary}</p>
+                <p>{homeLine(collection.slug, collection.summary)}</p>
                 <Link className="button button-card" href={`/colecciones/${collection.slug}`}>
                   Explorar {collection.name} →
                 </Link>

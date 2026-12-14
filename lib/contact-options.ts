@@ -1,9 +1,13 @@
 export const visitorRoles = [
-  "Particular",
-  "Arquitectura",
-  "Interiorismo",
+  "Arquitecto",
+  "Interiorista",
+  "Desarrollador",
   "Distribuidor",
-  "Promotor",
+  "Contractor",
+  "Diseñador",
+  "Stylist",
+  "Prensa",
+  "Cliente final",
   "Otro",
 ] as const;
 
@@ -27,5 +31,11 @@ export const visitorRegions = [
   "La Rioja",
   "Ceuta",
   "Melilla",
-  "Fuera de España",
+  "México",
+  "Colombia",
+  "Argentina",
+  "Chile",
+  "Perú",
+  "Estados Unidos",
+  "Otro país",
 ] as const;

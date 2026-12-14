@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { JsonLd } from "@/components/json-ld";
 import { getCollection, listModels } from "@/lib/content";
+import { familyLine } from "@/lib/content/public-copy";
 import { pageMeta, photoAlt } from "@/lib/site";
 
 type PageProps = { params: Promise<{ slug: string }> };
@@ -15,7 +16,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return pageMeta(
     collection.seoTitle?.trim() || `Colección ${collection.name}`,
     collection.seoDescription?.trim() ||
-      `${collection.summary} Cocinas de madera de la colección ${collection.name}, Basque Wood.`,
+      `${familyLine(collection.slug, collection.summary)} Cocinas de madera de la colección ${collection.name}, Basque Wood.`,
     `/colecciones/${collection.slug}`,
     collection.imageUrl,
   );
@@ -35,7 +36,7 @@ export default async function CollectionPage({ params }: PageProps) {
           "@type": "BreadcrumbList",
           itemListElement: [
             { "@type": "ListItem", position: 1, name: "Inicio", item: "/" },
-            { "@type": "ListItem", position: 2, name: "Colecciones", item: "/colecciones" },
+            { "@type": "ListItem", position: 2, name: "Familias", item: "/colecciones" },
             { "@type": "ListItem", position: 3, name: collection.name, item: `/colecciones/${collection.slug}` },
           ],
         }}
@@ -43,11 +44,11 @@ export default async function CollectionPage({ params }: PageProps) {
       <section className="split">
         <div>
           <Link className="button button-line back" href="/colecciones">
-            Volver a colecciones →
+            Volver a familias →
           </Link>
           <p className="eyebrow">Colección / {models.length} modelos</p>
           <h1 className="display">{collection.name}</h1>
-          <p className="lede wide">{collection.summary}</p>
+          <p className="lede wide">{familyLine(collection.slug, collection.summary)}</p>
           <p className="model-names">{models.map((model) => model.name).join(" · ")}</p>
         </div>
         <Image

@@ -6,9 +6,13 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { isCurrentPath, navigation } from "@/lib/navigation";
 
-export function SiteHeader() {
+export function SiteHeader({ catalog = false }: { catalog?: boolean }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const items =
+    catalog && pathname.startsWith("/catalogo")
+      ? [...navigation, { href: "/catalogo", label: "Catálogo Técnico" }]
+      : navigation;
 
   return (
     <header className="site-header">
@@ -25,7 +29,7 @@ export function SiteHeader() {
         Menú
       </button>
       <nav id="site-nav" className={open ? "nav is-open" : "nav"} aria-label="Principal">
-        {navigation.map((item) => (
+        {items.map((item) => (
           <Link
             key={item.href}
             href={item.href}
