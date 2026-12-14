@@ -4,6 +4,7 @@ import { atelier, collections, gallery, models } from "@/lib/content/seed";
 import type {
   Atelier,
   Collection,
+  FinishRecord,
   GalleryItem,
   KitchenModel,
   LeadRecord,
@@ -19,6 +20,7 @@ export type LocalStore = {
   gallery: GalleryItem[];
   atelier: Atelier;
   modelImages: ModelImage[];
+  finishes: FinishRecord[];
 };
 
 const storePath = path.join(process.cwd(), "data", "cms-content.json");
@@ -32,6 +34,7 @@ function seedStore(): LocalStore {
     gallery: gallery.map((item) => ({ ...item, published: true })),
     atelier: { ...atelier },
     modelImages: [],
+    finishes: [],
   };
 }
 
@@ -57,6 +60,7 @@ export async function readLocalStore(): Promise<LocalStore> {
       gallery: keepAlt(Array.isArray(parsed.gallery) ? parsed.gallery : seed.gallery, seed.gallery),
       atelier: parsed.atelier?.company ? parsed.atelier : seed.atelier,
       modelImages: Array.isArray(parsed.modelImages) ? parsed.modelImages : [],
+      finishes: Array.isArray(parsed.finishes) ? parsed.finishes : [],
     };
   } catch {
     return seed;

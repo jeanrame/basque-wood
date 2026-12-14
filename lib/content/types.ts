@@ -8,6 +8,7 @@ export type Collection = {
   seoDescription?: string;
   sortOrder: number;
   published?: boolean;
+  finishesEnabled?: boolean;
 };
 
 export type KitchenModel = {
@@ -63,6 +64,23 @@ export type GalleryItem = {
   published?: boolean;
 };
 
+export type FinishRecord = {
+  id: string;
+  collectionSlug: string;
+  modelSlug: string;
+  tipo: string;
+  name: string;
+  level: string;
+  code: string;
+  reference: string;
+  alto: string;
+  ancho: string;
+  grosor: string;
+  imageUrl: string;
+  sortOrder: number;
+  published?: boolean;
+};
+
 export type LeadStatus = "new" | "contacted" | "qualified" | "closed";
 
 export type LeadRecord = {
@@ -109,5 +127,6 @@ export type ContentRepository = {
   listProjects(): Promise<Project[]>;
   listGallery(): Promise<GalleryItem[]>;
   getAtelier(): Promise<Atelier>;
+  listFinishes(collectionSlug: string): Promise<FinishRecord[]>;
   createLead(input: LeadInput): Promise<void>;
 };

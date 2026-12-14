@@ -4,20 +4,24 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
   deleteCollection,
+  deleteFinish,
   deleteGalleryItem,
   deleteModel,
   deleteProject,
   editorCollections,
+  editorFinishes,
   editorGallery,
   editorModels,
   editorProjects,
   saveAtelier,
   saveCollection,
+  saveFinish,
   saveGalleryItem,
   replaceModelImages,
   saveModel,
   saveProject,
   saveSiteSeo,
+  setFinishPublished,
   saveSortOrder,
   setLeadStatus,
   type SortableKind,
@@ -26,6 +30,7 @@ import type { LeadStatus } from "@/lib/content/types";
 import { saveUploadedImage, saveUploadedImages } from "@/lib/cms/upload";
 import { slugify } from "@/lib/cms/slug";
 import type { Atelier } from "@/lib/content/types";
+import { finishTypes } from "@/lib/finishes";
 
 export type EditorState = { ok: true } | { ok: false; error: string } | null;
 
@@ -110,12 +115,13 @@ export async function saveCollectionAction(_state: EditorState, formData: FormDa
       ...seo(formData),
       sortOrder: existing ? order(formData) : nextOrder(await editorCollections()),
       published: visible(formData),
+      finishesEnabled: formData.get("finishesEnabled") === "on",
     });
     refresh();
   } catch (error) {
     return failure(error);
   }
-  redirect("/admin/colecciones?aviso=guardado");
+  redirect(`/admin/colecciones/${slug}?aviso=guardado`);
 }
 
 export async function deleteCollectionAction(formData: FormData) {
@@ -346,4 +352,88 @@ export async function saveAtelierAction(_state: EditorState, formData: FormData)
     return failure(error);
   }
   redirect("/admin/atelier?aviso=guardado");
+}
+
+function finishBack(slug: string, error: unknown): never {
+  rethrowNext(error);
+  const message = error instanceof Error ? error.message : "No se pudo guardar el acabado.";
+  redirect(`/admin/colecciones/${slug}?error=${encodeURIComponent(message)}`);
+}
+
+export async function saveFinishAction(_state: EditorState, formData: FormData): Promise<EditorState> {
+  const collectionSlug = text(formData, "collectionSlug");
+  const modelSlug = text(formData, "modelSlug");
+  const tipo = text(formData, "tipo").toUpperCase();
+  const name = text(formData, "finishName");
+  const level = text(formData, "level").replace(/^n/i, "");
+  const code = text(formData, "code").toUpperCase();
+  const reference = text(formData, "reference");
+  const alto = text(formData, "alto");
+  const ancho = text(formData, "ancho");
+  const grosor = text(formData, "grosor");
+  const models = (await editorModels()).filter((model) => model.collectionSlug === collectionSlug);
+  if (!collectionSlug || !models.some((model) => model.slug === modelSlug)) {
+    return { ok: false, error: "Elige un modelo de esta colección." };
+  }
+  if (!finishTypes.includes(tipo as (typeof finishTypes)[number])) {
+    return { ok: false, error: "Elige el tipo: laminados, lacas, rechapados o vitrinas." };
+  }
+  if (name.length < 2) return { ok: false, error: "Escribe el nombre del acabado, por ejemplo Laminado Basic." };
+  if (!/^\d{1,2}$/.test(level)) return { ok: false, error: "El nivel es un número. Usa 0 para “Cotiza con tu agente”." };
+  if (code.length < 2) return { ok: false, error: "Escribe el código de la referencia." };
+  if (reference.length < 2) return { ok: false, error: "Escribe el nombre de la muestra." };
+  if (![alto, ancho, grosor].every((value) => /^\d{1,4}$/.test(value))) {
+    return { ok: false, error: "Alto, ancho y grosor van en milímetros, solo números." };
+  }
+  const imageUrl = await chosenImage(formData);
+  if (!imageUrl) return { ok: false, error: "Añade la foto de la muestra." };
+
+  try {
+    const current = await editorFinishes(collectionSlug);
+    if (!current.ready) {
+      return { ok: false, error: "Falta la tabla de acabados. Ejecuta supabase/migrations/0007_finishes.sql en Supabase." };
+    }
+    await saveFinish({
+      id: crypto.randomUUID(),
+      collectionSlug,
+      modelSlug,
+      tipo,
+      name,
+      level,
+      code,
+      reference,
+      alto,
+      ancho,
+      grosor,
+      imageUrl,
+      sortOrder: nextOrder(current.items),
+      published: visible(formData),
+    });
+    refresh();
+  } catch (error) {
+    return failure(error);
+  }
+  redirect(`/admin/colecciones/${collectionSlug}?aviso=guardado`);
+}
+
+export async function setFinishPublishedAction(formData: FormData) {
+  const collectionSlug = text(formData, "collectionSlug");
+  try {
+    await setFinishPublished(text(formData, "id"), formData.get("published") === "on");
+    refresh();
+  } catch (error) {
+    finishBack(collectionSlug, error);
+  }
+  redirect(`/admin/colecciones/${collectionSlug}?aviso=guardado`);
+}
+
+export async function deleteFinishAction(formData: FormData) {
+  const collectionSlug = text(formData, "collectionSlug");
+  try {
+    await deleteFinish(text(formData, "id"));
+    refresh();
+  } catch (error) {
+    finishBack(collectionSlug, error);
+  }
+  redirect(`/admin/colecciones/${collectionSlug}?aviso=eliminado`);
 }

@@ -3,9 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { JsonLd } from "@/components/json-ld";
-import { getCollection, listModels } from "@/lib/content";
+import { getCollection, listFinishes, listModels } from "@/lib/content";
 import { familyLine } from "@/lib/content/public-copy";
-import { finishesForModel } from "@/lib/finishes";
+import { presentFinishes } from "@/lib/finishes";
 import { FinishBoard } from "@/components/finish-board";
 import { pageMeta, photoAlt } from "@/lib/site";
 
@@ -29,8 +29,18 @@ export default async function CollectionPage({ params }: PageProps) {
   const collection = await getCollection(slug);
   if (!collection) notFound();
   const models = await listModels(collection.slug);
+  const extras = collection.finishesEnabled === false ? [] : await listFinishes(collection.slug);
   const finishBoards = (
-    await Promise.all(models.map(async (model) => ({ model, options: await finishesForModel(model.name) })))
+    await Promise.all(
+      models.map(async (model) => ({
+        model,
+        options: await presentFinishes(
+          collection.finishesEnabled,
+          model.name,
+          extras.filter((item) => item.modelSlug === model.slug),
+        ),
+      })),
+    )
   ).filter((board) => board.options.length > 0);
 
   return (

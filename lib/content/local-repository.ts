@@ -40,6 +40,12 @@ export function createLocalRepository(): ContentRepository {
       const store = await readLocalStore();
       return store.atelier;
     },
+    async listFinishes(collectionSlug: string) {
+      const store = await readLocalStore();
+      return byOrder(
+        store.finishes.filter((item) => item.collectionSlug === collectionSlug && isPublic(item)),
+      );
+    },
     async createLead(input: LeadInput) {
       const file = path.join(process.cwd(), "data", "leads.jsonl");
       await mkdir(path.dirname(file), { recursive: true });

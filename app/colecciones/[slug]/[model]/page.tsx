@@ -3,9 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { JsonLd } from "@/components/json-ld";
-import { getCollection, listModels } from "@/lib/content";
+import { getCollection, listFinishes, listModels } from "@/lib/content";
 import { listModelImages } from "@/lib/content/model-images";
-import { finishesForModel } from "@/lib/finishes";
+import { presentFinishes } from "@/lib/finishes";
 import { FinishBoard } from "@/components/finish-board";
 import { pageMeta, photoAlt } from "@/lib/site";
 
@@ -38,17 +38,21 @@ export default async function ModelPage({ params }: PageProps) {
   if (!collection || !model) notFound();
   const siblings = models.filter((item) => item.slug !== model.slug);
   const pendingCopy = model.summary.startsWith("Modelo de la colección");
-  const extras = (await listModelImages(model.slug)).filter((image) => image.imageUrl !== model.imageUrl);
-  const finishes = await finishesForModel(model.name);
+  const gallery = (await listModelImages(model.slug)).filter((image) => image.imageUrl !== model.imageUrl);
+  const finishExtras =
+    collection.finishesEnabled === false
+      ? []
+      : (await listFinishes(collection.slug)).filter((item) => item.modelSlug === model.slug);
+  const finishes = await presentFinishes(collection.finishesEnabled, model.name, finishExtras);
   const shots =
-    extras.length > 0
+    gallery.length > 0
       ? [
           {
             label: "01  /  Vista de cocina",
             src: model.imageUrl,
             alt: photoAlt(model.imageAlt, `Vista de la cocina ${model.name}`),
           },
-          ...extras.map((image, index) => ({
+          ...gallery.map((image, index) => ({
             label: `${String(index + 2).padStart(2, "0")}  /  ${image.imageAlt?.trim() || "Detalle"}`,
             src: image.imageUrl,
             alt: photoAlt(image.imageAlt, `Detalle de la cocina ${model.name}`),

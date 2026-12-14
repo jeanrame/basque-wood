@@ -1,4 +1,5 @@
 import { cache } from "react";
+import type { FinishRecord } from "@/lib/content/types";
 
 const CATALOG_URL = "https://hauka-catalogo-acabados.pages.dev/catalog-data.js";
 const ASSET_ORIGIN = "https://hauka-catalogo-acabados.pages.dev/";
@@ -194,4 +195,49 @@ export async function finishesForModel(name: string): Promise<FinishOption[]> {
     }
   }
   return [];
+}
+
+export const finishTypes = ["LAMINADOS", "LACAS", "RECHAPADOS", "VITRINAS"] as const;
+
+function cloneOptions(options: FinishOption[]): FinishOption[] {
+  return options.map((option) => ({
+    ...option,
+    levels: option.levels.map((level) => ({ ...level, refs: [...level.refs] })),
+  }));
+}
+
+export function mergeFinishes(catalog: FinishOption[], extras: FinishRecord[]): FinishOption[] {
+  const options = cloneOptions(catalog);
+  for (const extra of extras) {
+    if (extra.published === false) continue;
+    const tipo = extra.tipo.trim().toUpperCase() || "OTROS";
+    const name = extra.name.trim();
+    let option = options.find((item) => item.tipo === tipo && catalogKey(item.name) === catalogKey(name));
+    if (!option) {
+      option = { name, tipo, levels: [] };
+      options.push(option);
+    }
+    const level = extra.level.replace(/^n/i, "") || "1";
+    let group = option.levels.find((item) => item.level === level);
+    if (!group) {
+      group = { level, label: levelLabel(level), refs: [] };
+      option.levels.push(group);
+      option.levels.sort((left, right) => Number(left.level) - Number(right.level));
+    }
+    if (group.refs.some((ref) => catalogKey(ref.code) === catalogKey(extra.code))) continue;
+    group.refs.push({
+      code: extra.code,
+      name: extra.reference,
+      alto: extra.alto,
+      ancho: extra.ancho,
+      grosor: extra.grosor,
+      image: extra.imageUrl || null,
+    });
+  }
+  return options;
+}
+
+export async function presentFinishes(enabled: boolean | undefined, modelName: string, extras: FinishRecord[]) {
+  if (enabled === false) return [];
+  return mergeFinishes(await finishesForModel(modelName), extras);
 }

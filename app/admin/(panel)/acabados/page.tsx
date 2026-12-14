@@ -1,36 +1,33 @@
 import type { Metadata } from "next";
-import { finishFamilies } from "@/lib/catalog";
+import Link from "next/link";
+import { editorCollections } from "@/lib/cms/content";
 
 export const metadata: Metadata = { title: "Acabados" };
 
-export default function FinishesPage() {
+export default async function FinishesPage() {
+  const collections = await editorCollections();
+
   return (
     <>
-      <h1>Acabados</h1>
-      <p className="cms-kicker">
-        El catálogo completo vive en Hauka. Esta lista es el resumen que se usó en el prototipo.
+      <header className="cms-heading">
+        <h1>Acabados</h1>
+      </header>
+      <p className="cms-muted">
+        Cada familia puede mostrar u ocultar los acabados. Los del catálogo de Hauka salen solos. Las referencias nuevas se añaden dentro de la colección, con tipo, nivel, código, muestra, medida e imagen.
       </p>
-      <div className="cms-leads">
-        {finishFamilies.map((family) => (
-          <article key={family.name}>
-            <header>
-              <strong>{family.name}</strong>
-            </header>
-            <ul className="cms-list">
-              {family.items.map((item) => (
-                <li key={item.name}>
-                  <span>
-                    <strong>{item.name}</strong>
-                    <span>
-                      {item.code} · {item.references} referencias
-                    </span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </article>
+      <ul className="cms-list">
+        {collections.map((collection) => (
+          <li key={collection.slug}>
+            <Link href={`/admin/colecciones/${collection.slug}`}>
+              <span>
+                <strong>{collection.name}</strong>
+                <span>{collection.finishesEnabled === false ? "Acabados ocultos" : "Acabados visibles"}</span>
+              </span>
+              <span>Editar</span>
+            </Link>
+          </li>
         ))}
-      </div>
+      </ul>
     </>
   );
 }

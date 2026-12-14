@@ -1447,6 +1447,40 @@ body:has(.cms) {
 .cms-list span,
 .cms-muted { color: #8a8a8a; font-size: 14px; }
 
+.cms-finish { margin-top: 36px; }
+
+.cms-finish h2 { margin-bottom: 8px; }
+
+.cms-finish .cms-list { margin: 12px 0 20px; }
+
+.cms-finish .cms-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 18px;
+  border-bottom: 1px solid #f2f2f2;
+}
+
+.cms-finish .cms-list li:last-child { border-bottom: 0; }
+
+.cms-finish .cms-list li > span {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+}
+
+.cms-finish-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.cms-finish-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+
 .cms-gallery {
   display: flex;
   flex-direction: column;
@@ -1980,7 +2014,10 @@ body:has(.cms) {
   .archive-hero img { height: 240px; }
 
   .cms-gallery-row,
+  .cms-finish-grid,
   .cms-order-list li { grid-template-columns: 1fr; }
+
+  .cms-finish .cms-list li { align-items: flex-start; flex-direction: column; }
 
   .cms-person-side { justify-content: flex-start; }
 

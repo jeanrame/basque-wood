@@ -29,7 +29,8 @@ export default async function CollectionsAdminPage() {
           id: collection.slug,
           href: `/admin/colecciones/${collection.slug}`,
           title: collection.name,
-          status: collection.published === false ? "Borrador" : "Visible",
+            status: collection.published === false ? "Borrador" : "Visible",
+            meta: collection.finishesEnabled === false ? "Acabados ocultos" : "Acabados visibles",
           publicHref: collection.published === false ? undefined : `/colecciones/${collection.slug}`,
         }))}
       />

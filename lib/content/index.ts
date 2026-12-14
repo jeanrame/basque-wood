@@ -43,6 +43,7 @@ function withLocalFallback(remote: ContentRepository, local: ContentRepository):
     listProjects: () => read((repository) => repository.listProjects()),
     listGallery: () => read((repository) => repository.listGallery()),
     getAtelier: () => read((repository) => repository.getAtelier()),
+    listFinishes: (collectionSlug) => read((repository) => repository.listFinishes(collectionSlug)),
     async createLead(input) {
       try {
         await remote.createLead(input);
@@ -71,6 +72,7 @@ export const listModels = cache((collectionSlug?: string) =>
 export const listProjects = cache(() => getRepository().listProjects());
 export const listGallery = cache(() => getRepository().listGallery());
 export const getAtelier = cache(() => getRepository().getAtelier());
+export const listFinishes = cache((collectionSlug: string) => getRepository().listFinishes(collectionSlug));
 
 export async function createLead(input: LeadInput) {
   await getRepository().createLead(input);

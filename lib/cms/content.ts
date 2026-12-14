@@ -3,6 +3,7 @@ import { readLocalLeads, readLocalStore, updateLocalLeadStatus, writeLocalStore 
 import type {
   Atelier,
   Collection,
+  FinishRecord,
   GalleryItem,
   EditorAccount,
   KitchenModel,
@@ -21,6 +22,22 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 function byOrder<T extends { sortOrder: number }>(items: T[]) {
   return [...items].sort((a, b) => a.sortOrder - b.sortOrder);
+}
+
+function missingFinishColumn(message: string) {
+  const text = message.toLowerCase();
+  return (
+    text.includes("finishes_enabled") &&
+    (text.includes("column") || text.includes("schema cache") || text.includes("could not find") || text.includes("does not exist"))
+  );
+}
+
+function missingFinishTable(message: string) {
+  const text = message.toLowerCase();
+  return (
+    text.includes("bw_finishes") &&
+    (text.includes("schema cache") || text.includes("could not find") || text.includes("does not exist") || text.includes("relation"))
+  );
 }
 
 function missingSeoColumn(message: string) {
@@ -86,6 +103,9 @@ function humanize(message: string) {
   if (message.includes("bw_model_images") || message.includes("Bucket not found")) {
     return "Falta la galería o el bucket de fotos. Ejecuta supabase/migrations/0004_storage_and_editors.sql.";
   }
+  if (missingFinishTable(message) || missingFinishColumn(message)) {
+    return "Falta la tabla de acabados. Ejecuta supabase/migrations/0007_finishes.sql en Supabase.";
+  }
   return `No se pudo guardar. ${message}`;
 }
 
@@ -98,10 +118,34 @@ async function editorDb() {
 export async function editorCollections() {
   const db = await editorDb();
   if (!db) return byOrder((await readLocalStore()).collections);
-  const data = await rowsOrLegacy(
-    db.from("bw_collections").select("slug, name, summary, image_url, image_alt, seo_title, seo_description, sort_order, published").order("sort_order"),
-    () => db.from("bw_collections").select("slug, name, summary, image_url, image_alt, sort_order, published").order("sort_order"),
-  );
+  const selections = [
+    "slug, name, summary, image_url, image_alt, seo_title, seo_description, finishes_enabled, sort_order, published",
+    "slug, name, summary, image_url, image_alt, seo_title, seo_description, sort_order, published",
+    "slug, name, summary, image_url, image_alt, sort_order, published",
+  ];
+  let data: Array<{
+    slug: string;
+    name: string;
+    summary: string;
+    image_url: string;
+    image_alt?: string | null;
+    seo_title?: string | null;
+    seo_description?: string | null;
+    finishes_enabled?: boolean | null;
+    sort_order: number;
+    published: boolean;
+  }> | null = null;
+  let lastError = "No se pudo leer las colecciones.";
+  for (const selection of selections) {
+    const result = await db.from("bw_collections").select(selection).order("sort_order");
+    if (!result.error) {
+      data = result.data as NonNullable<typeof data>;
+      break;
+    }
+    lastError = result.error.message;
+    if (!missingFinishColumn(lastError) && !missingSeoColumn(lastError)) break;
+  }
+  if (!data) throw new Error(humanize(lastError));
   return data.map(
     (row): Collection => ({
       slug: row.slug,
@@ -112,6 +156,7 @@ export async function editorCollections() {
       ...seoFields(row),
       sortOrder: row.sort_order,
       published: row.published,
+      finishesEnabled: (row as { finishes_enabled?: boolean | null }).finishes_enabled !== false,
     }),
   );
 }
@@ -258,7 +303,7 @@ export async function saveCollection(record: Collection) {
     await writeLocalStore(store);
     return;
   }
-  await upsertContent(db, "bw_collections", {
+  const row: Record<string, unknown> = {
     slug: record.slug,
     name: record.name,
     summary: record.summary,
@@ -268,7 +313,19 @@ export async function saveCollection(record: Collection) {
     seo_description: record.seoDescription ?? "",
     sort_order: record.sortOrder,
     published: record.published !== false,
-  });
+    finishes_enabled: record.finishesEnabled !== false,
+  };
+  const first = await db.from("bw_collections").upsert(row);
+  if (!first.error) return;
+  if (missingFinishColumn(first.error.message)) {
+    delete row.finishes_enabled;
+    await upsertContent(db, "bw_collections", row);
+    if (record.finishesEnabled === false) {
+      throw new Error("La colección se guardó. Para ocultar los acabados, ejecuta supabase/migrations/0007_finishes.sql en Supabase.");
+    }
+    return;
+  }
+  await upsertContent(db, "bw_collections", row);
 }
 
 export async function deleteCollection(slug: string) {
@@ -282,6 +339,7 @@ export async function deleteCollection(slug: string) {
   if (!db) {
     const store = await readLocalStore();
     store.collections = store.collections.filter((item) => item.slug !== slug);
+    store.finishes = store.finishes.filter((item) => item.collectionSlug !== slug);
     store.gallery = store.gallery.map((item) =>
       item.collectionSlug === slug ? { ...item, collectionSlug: null } : item,
     );
@@ -325,6 +383,7 @@ export async function deleteModel(slug: string) {
     const store = await readLocalStore();
     store.models = store.models.filter((item) => item.slug !== slug);
     store.modelImages = store.modelImages.filter((item) => item.modelSlug !== slug);
+    store.finishes = store.finishes.filter((item) => item.modelSlug !== slug);
     await writeLocalStore(store);
     return;
   }
@@ -725,4 +784,113 @@ export async function removeEditor(email: string) {
   if (removed.count === 0) {
     throw new Error("Se cerró su cuenta de acceso, pero sigue en la lista. Vuelve a pulsar Eliminar.");
   }
+}
+
+const finishColumns =
+  "id, collection_slug, model_slug, tipo, name, level, code, reference, alto, ancho, grosor, image_url, sort_order, published";
+
+function mapFinish(row: {
+  id: string;
+  collection_slug: string;
+  model_slug: string;
+  tipo: string;
+  name: string;
+  level: string;
+  code: string;
+  reference: string;
+  alto: string;
+  ancho: string;
+  grosor: string;
+  image_url: string;
+  sort_order: number;
+  published: boolean;
+}): FinishRecord {
+  return {
+    id: row.id,
+    collectionSlug: row.collection_slug,
+    modelSlug: row.model_slug,
+    tipo: row.tipo,
+    name: row.name,
+    level: row.level,
+    code: row.code,
+    reference: row.reference,
+    alto: row.alto,
+    ancho: row.ancho,
+    grosor: row.grosor,
+    imageUrl: row.image_url,
+    sortOrder: row.sort_order,
+    published: row.published,
+  };
+}
+
+export async function editorFinishes(collectionSlug: string): Promise<{ items: FinishRecord[]; ready: boolean }> {
+  const db = await editorDb();
+  if (!db) {
+    const store = await readLocalStore();
+    return {
+      ready: true,
+      items: byOrder(store.finishes.filter((item) => item.collectionSlug === collectionSlug)),
+    };
+  }
+  const { data, error } = await db.from("bw_finishes").select(finishColumns).eq("collection_slug", collectionSlug).order("sort_order");
+  if (error && missingFinishTable(error.message)) return { items: [], ready: false };
+  if (error) throw new Error(humanize(error.message));
+  return { ready: true, items: ((data ?? []) as Parameters<typeof mapFinish>[0][]).map(mapFinish) };
+}
+
+export async function saveFinish(record: FinishRecord) {
+  await requireWriter();
+  const db = await editorDb();
+  const row = {
+    id: record.id,
+    collection_slug: record.collectionSlug,
+    model_slug: record.modelSlug,
+    tipo: record.tipo,
+    name: record.name,
+    level: record.level,
+    code: record.code,
+    reference: record.reference,
+    alto: record.alto,
+    ancho: record.ancho,
+    grosor: record.grosor,
+    image_url: record.imageUrl,
+    sort_order: record.sortOrder,
+    published: record.published !== false,
+  };
+  if (!db) {
+    const store = await readLocalStore();
+    const index = store.finishes.findIndex((item) => item.id === record.id);
+    if (index >= 0) store.finishes[index] = record;
+    else store.finishes.push(record);
+    await writeLocalStore(store);
+    return;
+  }
+  const { error } = await db.from("bw_finishes").upsert(row);
+  if (error) throw new Error(humanize(error.message));
+}
+
+export async function setFinishPublished(id: string, published: boolean) {
+  await requireWriter();
+  const db = await editorDb();
+  if (!db) {
+    const store = await readLocalStore();
+    store.finishes = store.finishes.map((item) => (item.id === id ? { ...item, published } : item));
+    await writeLocalStore(store);
+    return;
+  }
+  const { error } = await db.from("bw_finishes").update({ published }).eq("id", id);
+  if (error) throw new Error(humanize(error.message));
+}
+
+export async function deleteFinish(id: string) {
+  await requireWriter();
+  const db = await editorDb();
+  if (!db) {
+    const store = await readLocalStore();
+    store.finishes = store.finishes.filter((item) => item.id !== id);
+    await writeLocalStore(store);
+    return;
+  }
+  const { error } = await db.from("bw_finishes").delete().eq("id", id);
+  if (error) throw new Error(humanize(error.message));
 }

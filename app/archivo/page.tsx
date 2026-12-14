@@ -6,7 +6,7 @@ import { archiveProjects } from "@/lib/content/public-copy";
 import { pageMeta } from "@/lib/site";
 
 export const metadata = pageMeta(
-  "Archivo",
+  "Proyectos",
   "Proyectos de Basque Wood: cocinas de madera que convierten una idea en un espacio con carácter.",
   "/archivo",
   "/images/archivo-hero.jpg",
@@ -31,7 +31,7 @@ export default async function ArchivePage() {
     <main>
       <section className="archive-hero">
         <div>
-          <p className="eyebrow">Basque Wood / Archivo</p>
+          <p className="eyebrow">Basque Wood / Proyectos</p>
           <h1 className="display">
             Proyectos que
             <br />

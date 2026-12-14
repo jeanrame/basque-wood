@@ -3,6 +3,7 @@ import type {
   Atelier,
   Collection,
   ContentRepository,
+  FinishRecord,
   GalleryItem,
   KitchenModel,
   LeadInput,
@@ -18,6 +19,24 @@ type CollectionRow = {
   seo_title?: string | null;
   seo_description?: string | null;
   sort_order: number;
+  finishes_enabled?: boolean | null;
+};
+
+type FinishRow = {
+  id: string;
+  collection_slug: string;
+  model_slug: string;
+  tipo: string;
+  name: string;
+  level: string;
+  code: string;
+  reference: string;
+  alto: string;
+  ancho: string;
+  grosor: string;
+  image_url: string;
+  sort_order: number;
+  published: boolean;
 };
 
 type ModelRow = {
@@ -70,6 +89,22 @@ type AtelierRow = {
   share_image?: string | null;
 };
 
+function finishColumnMissing(message: string) {
+  const text = message.toLowerCase();
+  return (
+    text.includes("finishes_enabled") &&
+    (text.includes("column") || text.includes("schema cache") || text.includes("could not find") || text.includes("does not exist"))
+  );
+}
+
+function finishTableMissing(message: string) {
+  const text = message.toLowerCase();
+  return (
+    text.includes("bw_finishes") &&
+    (text.includes("schema cache") || text.includes("could not find") || text.includes("does not exist") || text.includes("relation"))
+  );
+}
+
 function seoMissing(message: string) {
   const text = message.toLowerCase();
   return text.includes("seo_title") || text.includes("seo_description") || text.includes("share_image");
@@ -107,6 +142,26 @@ function mapCollection(row: CollectionRow): Collection {
     imageAlt: row.image_alt ?? "",
     ...seoOf(row),
     sortOrder: row.sort_order,
+    finishesEnabled: row.finishes_enabled !== false,
+  };
+}
+
+function mapFinish(row: FinishRow): FinishRecord {
+  return {
+    id: row.id,
+    collectionSlug: row.collection_slug,
+    modelSlug: row.model_slug,
+    tipo: row.tipo,
+    name: row.name,
+    level: row.level,
+    code: row.code,
+    reference: row.reference,
+    alto: row.alto,
+    ancho: row.ancho,
+    grosor: row.grosor,
+    imageUrl: row.image_url,
+    sortOrder: row.sort_order,
+    published: row.published,
   };
 }
 
@@ -131,23 +186,46 @@ export function createSupabaseRepository(url: string, anonKey: string): ContentR
 
   return {
     async listCollections() {
-      const columns = "slug, name, summary, image_url, image_alt, sort_order";
-      const withSeo = `slug, name, summary, image_url, image_alt, seo_title, seo_description, sort_order`;
-      const first = await db.from("bw_collections").select(withSeo).eq("published", true).order("sort_order");
-      const rows = first.error && seoMissing(first.error.message)
-        ? await read<CollectionRow[]>(db.from("bw_collections").select(columns).eq("published", true).order("sort_order"), "bw_collections")
-        : await read<CollectionRow[]>(Promise.resolve(first), "bw_collections");
+      const selections = [
+        "slug, name, summary, image_url, image_alt, seo_title, seo_description, finishes_enabled, sort_order",
+        "slug, name, summary, image_url, image_alt, seo_title, seo_description, sort_order",
+        "slug, name, summary, image_url, image_alt, sort_order",
+      ];
+      let rows: CollectionRow[] | null = null;
+      let lastError = "No se pudo leer bw_collections.";
+      for (const selection of selections) {
+        const result = await db.from("bw_collections").select(selection).eq("published", true).order("sort_order");
+        if (!result.error) {
+          rows = (result.data ?? []) as unknown as CollectionRow[];
+          break;
+        }
+        lastError = result.error.message;
+        if (!finishColumnMissing(lastError) && !seoMissing(lastError)) break;
+      }
+      if (!rows) fail("bw_collections", lastError);
       return rows.map(mapCollection);
     },
     async getCollection(slug: string) {
-      const columns = "slug, name, summary, image_url, image_alt, sort_order";
-      const withSeo = "slug, name, summary, image_url, image_alt, seo_title, seo_description, sort_order";
-      let result = await db.from("bw_collections").select(withSeo).eq("published", true).eq("slug", slug).maybeSingle();
-      if (result.error && seoMissing(result.error.message)) {
-        result = await db.from("bw_collections").select(columns).eq("published", true).eq("slug", slug).maybeSingle();
+      const selections = [
+        "slug, name, summary, image_url, image_alt, seo_title, seo_description, finishes_enabled, sort_order",
+        "slug, name, summary, image_url, image_alt, seo_title, seo_description, sort_order",
+        "slug, name, summary, image_url, image_alt, sort_order",
+      ];
+      let row: CollectionRow | null = null;
+      let found = false;
+      let lastError = "No se pudo leer bw_collections.";
+      for (const selection of selections) {
+        const result = await db.from("bw_collections").select(selection).eq("published", true).eq("slug", slug).maybeSingle();
+        if (!result.error) {
+          row = (result.data as unknown as CollectionRow | null) ?? null;
+          found = true;
+          break;
+        }
+        lastError = result.error.message;
+        if (!finishColumnMissing(lastError) && !seoMissing(lastError)) break;
       }
-      if (result.error) fail("bw_collections", result.error.message);
-      return result.data ? mapCollection(result.data) : null;
+      if (!found) fail("bw_collections", lastError);
+      return row ? mapCollection(row) : null;
     },
     async listModels(collectionSlug?: string) {
       const columns = "slug, collection_slug, name, summary, headline, image_url, image_alt, sort_order";
@@ -222,6 +300,19 @@ export function createSupabaseRepository(url: string, anonKey: string): ContentR
         seoDescription: row.seo_description ?? "",
         shareImage: row.share_image ?? "",
       } satisfies Atelier;
+    },
+    async listFinishes(collectionSlug: string) {
+      const { data, error } = await db
+        .from("bw_finishes")
+        .select("id, collection_slug, model_slug, tipo, name, level, code, reference, alto, ancho, grosor, image_url, sort_order, published")
+        .eq("collection_slug", collectionSlug)
+        .eq("published", true)
+        .order("sort_order");
+      if (error) {
+        if (finishTableMissing(error.message)) return [];
+        fail("bw_finishes", error.message);
+      }
+      return ((data ?? []) as FinishRow[]).map(mapFinish);
     },
     async createLead(input: LeadInput) {
       const { error } = await db.from("bw_leads").insert({
