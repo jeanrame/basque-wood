@@ -5,6 +5,8 @@ import type { Metadata } from "next";
 import { JsonLd } from "@/components/json-ld";
 import { getCollection, listModels } from "@/lib/content";
 import { familyLine } from "@/lib/content/public-copy";
+import { finishesForModel } from "@/lib/finishes";
+import { FinishBoard } from "@/components/finish-board";
 import { pageMeta, photoAlt } from "@/lib/site";
 
 type PageProps = { params: Promise<{ slug: string }> };
@@ -27,6 +29,9 @@ export default async function CollectionPage({ params }: PageProps) {
   const collection = await getCollection(slug);
   if (!collection) notFound();
   const models = await listModels(collection.slug);
+  const finishBoards = (
+    await Promise.all(models.map(async (model) => ({ model, options: await finishesForModel(model.name) })))
+  ).filter((board) => board.options.length > 0);
 
   return (
     <main>
@@ -81,6 +86,18 @@ export default async function CollectionPage({ params }: PageProps) {
           ))}
         </div>
       </section>
+      {finishBoards.length ? (
+        <section className="section finish-section">
+          <p className="section-label">Acabados de {collection.name}</p>
+          <h2 className="display mid">Los niveles de cada modelo.</h2>
+          {finishBoards.map(({ model, options }) => (
+            <div key={model.slug} className="finish-model">
+              <h3>{model.name}</h3>
+              <FinishBoard options={options} />
+            </div>
+          ))}
+        </section>
+      ) : null}
     </main>
   );
 }

@@ -5,7 +5,8 @@ import type { Metadata } from "next";
 import { JsonLd } from "@/components/json-ld";
 import { getCollection, listModels } from "@/lib/content";
 import { listModelImages } from "@/lib/content/model-images";
-import { finishesCatalogUrl } from "@/lib/catalogs";
+import { finishesForModel } from "@/lib/finishes";
+import { FinishBoard } from "@/components/finish-board";
 import { pageMeta, photoAlt } from "@/lib/site";
 
 type PageProps = { params: Promise<{ slug: string; model: string }> };
@@ -38,6 +39,7 @@ export default async function ModelPage({ params }: PageProps) {
   const siblings = models.filter((item) => item.slug !== model.slug);
   const pendingCopy = model.summary.startsWith("Modelo de la colección");
   const extras = (await listModelImages(model.slug)).filter((image) => image.imageUrl !== model.imageUrl);
+  const finishes = await finishesForModel(model.name);
   const shots =
     extras.length > 0
       ? [
@@ -148,18 +150,16 @@ export default async function ModelPage({ params }: PageProps) {
           ],
         }}
       />
-      <section className="section finishes">
-        <h2>Acabados de esta cocina</h2>
-        <p className="lede">Las referencias de lacas y rechapados están en el catálogo de acabados.</p>
-        <a className="button button-line" href={finishesCatalogUrl}>
-          Abrir catálogo de acabados →
-        </a>
-        <iframe
-          className="catalog-frame"
-          title={`Catálogo de acabados para ${model.name}`}
-          src={finishesCatalogUrl}
-        />
-      </section>
+      {finishes.length ? (
+        <section className="section finish-section">
+          <p className="section-label">Acabados de {model.name}</p>
+          <h2 className="display mid">Elige el nivel.</h2>
+          <p className="lede wide">
+            Cada referencia se ofrece en el nivel correspondiente, con su medida y su muestra.
+          </p>
+          <FinishBoard options={finishes} />
+        </section>
+      ) : null}
 
       <section className="section">
         <h2 className="follow">Sigue explorando {collection.name}.</h2>
