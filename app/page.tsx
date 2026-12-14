@@ -1,7 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { JsonLd } from "@/components/json-ld";
-import { getAtelier, listCollections } from "@/lib/content";
+import { Reveal } from "@/components/reveal";
+import { getAtelier, listCollections, listModels } from "@/lib/content";
 import { photoAlt, siteUrl } from "@/lib/site";
 
 const pillars = [
@@ -41,6 +42,12 @@ const pillars = [
 
 export default async function HomePage() {
   const [collections, atelier] = await Promise.all([listCollections(), getAtelier()]);
+  const cards = await Promise.all(
+    collections.map(async (collection) => ({
+      collection,
+      models: await listModels(collection.slug),
+    })),
+  );
 
   return (
     <main>
@@ -86,7 +93,7 @@ export default async function HomePage() {
             sizes="100vw"
           />
         </div>
-        <div className="hero-copy">
+        <Reveal className="hero-copy">
           <p className="eyebrow">Basque Wood / Cocinas de madera a medida</p>
           <h1>Desde el corazón del País Vasco</h1>
           <p className="lede">
@@ -101,7 +108,7 @@ export default async function HomePage() {
               Conocer nuestro taller →
             </Link>
           </div>
-        </div>
+        </Reveal>
       </section>
 
       <section className="section" aria-labelledby="colecciones-titulo">
@@ -109,21 +116,24 @@ export default async function HomePage() {
           Tres colecciones. Una misma esencia.
         </p>
         <div className="collection-grid">
-          {collections.map((collection) => (
-            <article key={collection.slug} className="collection-card">
-              <Image
-                src={collection.imageUrl}
-                alt={photoAlt(collection.imageAlt, `Cocina de la colección ${collection.name}`)}
-                width={429}
-                height={300}
-                sizes="(max-width: 1100px) 100vw, 33vw"
-              />
-              <h2>{collection.name}</h2>
-              <p>{collection.summary}</p>
-              <Link className="button button-card" href={`/colecciones/${collection.slug}`}>
-                Explorar {collection.name} →
-              </Link>
-            </article>
+          {cards.map(({ collection, models }, index) => (
+            <Reveal key={collection.slug} delay={index * 90}>
+              <article className="collection-card">
+                <Image
+                  src={collection.imageUrl}
+                  alt={photoAlt(collection.imageAlt, `Cocina de la colección ${collection.name}`)}
+                  width={429}
+                  height={300}
+                  sizes="(max-width: 1100px) 100vw, 33vw"
+                />
+                <h2>{collection.name}</h2>
+                {models.length ? <p className="collection-models">{models.map((model) => model.name).join(" · ")}</p> : null}
+                <p>{collection.summary}</p>
+                <Link className="button button-card" href={`/colecciones/${collection.slug}`}>
+                  Explorar {collection.name} →
+                </Link>
+              </article>
+            </Reveal>
           ))}
         </div>
       </section>
@@ -134,8 +144,9 @@ export default async function HomePage() {
           <em>Raíces</em> que se convierten en <em>diseño</em>.
         </h2>
         <div className="bento bento-wide">
-          {pillars.slice(0, 2).map((pillar) => (
-            <article key={pillar.number} className={pillar.className}>
+          {pillars.slice(0, 2).map((pillar, index) => (
+            <Reveal key={pillar.number} delay={index * 90}>
+            <article className={pillar.className}>
               <Image src={pillar.image} alt={pillar.alt} width={800} height={240} sizes="(max-width: 1100px) 100vw, 50vw" />
               <div>
                 <h3>
@@ -144,11 +155,13 @@ export default async function HomePage() {
                 <p>{pillar.text}</p>
               </div>
             </article>
+            </Reveal>
           ))}
         </div>
         <div className="bento bento-even">
-          {pillars.slice(2).map((pillar) => (
-            <article key={pillar.number} className={pillar.className}>
+          {pillars.slice(2).map((pillar, index) => (
+            <Reveal key={pillar.number} delay={index * 90}>
+            <article className={pillar.className}>
               <Image src={pillar.image} alt={pillar.alt} width={800} height={240} sizes="(max-width: 1100px) 100vw, 50vw" />
               <div>
                 <h3>
@@ -157,6 +170,7 @@ export default async function HomePage() {
                 <p>{pillar.text}</p>
               </div>
             </article>
+            </Reveal>
           ))}
         </div>
       </section>

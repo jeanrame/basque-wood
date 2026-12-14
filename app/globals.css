@@ -162,7 +162,31 @@ body:not(:has(.cms)) img {
   color: var(--green);
 }
 
-.button-fill:hover { background: var(--beige-hover); }
+.button-fill:hover {
+  background: var(--green);
+  color: var(--beige);
+  border-color: var(--green);
+}
+
+.consult .button-fill:hover {
+  background: var(--beige-hover);
+  color: var(--green);
+  border-color: var(--beige);
+}
+
+[data-reveal] {
+  transition: opacity 640ms ease, transform 640ms ease;
+}
+
+[data-reveal="out"] {
+  opacity: 0;
+  transform: translateY(18px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] { transition: none; }
+  [data-reveal="out"] { opacity: 1; transform: none; }
+}
 
 .button-line:hover,
 .button-card:hover {
@@ -199,6 +223,12 @@ body:not(:has(.cms)) img {
   font-weight: 300;
   line-height: 1.2;
   text-transform: uppercase;
+}
+
+.collection-models {
+  margin: 6px 0 0;
+  color: color-mix(in srgb, var(--beige) 72%, transparent);
+  font-size: 14px;
 }
 
 .collection-card p {
@@ -244,6 +274,9 @@ body:not(:has(.cms)) img {
 
 .bento-wide { grid-template-columns: minmax(0, 1.56fr) minmax(0, 1fr); }
 .bento-even { grid-template-columns: minmax(0, 1fr) minmax(0, 1.56fr); }
+
+.bento > [data-reveal] { display: flex; min-width: 0; }
+.bento > [data-reveal] > .pillar { flex: 1; }
 
 .pillar {
   display: flex;
