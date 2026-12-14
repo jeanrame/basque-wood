@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BasqueNote } from "@/components/admin/basque-note";
 import { DeleteButton } from "@/components/admin/delete-button";
 import { EditorForm } from "@/components/admin/editor-form";
 import { FinishControls } from "@/components/admin/finish-controls";
@@ -39,6 +40,7 @@ export default async function EditCollectionPage({ params, searchParams }: PageP
       </header>
       {error ? <p className="form-note">{error}</p> : null}
       <EditorForm action={saveCollectionAction}>
+        <BasqueNote />
         {current ? <input type="hidden" name="slug" value={current.slug} /> : null}
         <label className="field">
           <span>Nombre</span>
@@ -48,9 +50,18 @@ export default async function EditCollectionPage({ params, searchParams }: PageP
           <span>Resumen</span>
           <textarea name="summary" defaultValue={current?.summary ?? ""} required />
         </label>
+        <label className="field">
+          <span>Resumen · euskera</span>
+          <textarea name="summaryEu" defaultValue={current?.summaryEu ?? ""} />
+        </label>
         <ImageFields url={current?.imageUrl} alt={current?.imageAlt} />
         <input type="hidden" name="sortOrder" value={current?.sortOrder ?? 0} />
-        <SeoFields title={current?.seoTitle} description={current?.seoDescription} />
+        <SeoFields
+          title={current?.seoTitle}
+          description={current?.seoDescription}
+          titleEu={current?.seoTitleEu}
+          descriptionEu={current?.seoDescriptionEu}
+        />
         <label className="field cms-check">
           <input type="checkbox" name="finishesEnabled" defaultChecked={current?.finishesEnabled !== false} />
           <span>Mostrar acabados</span>

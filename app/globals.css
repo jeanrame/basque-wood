@@ -56,6 +56,26 @@ img { display: block; max-width: 100%; }
   text-underline-offset: 5px;
 }
 
+.lang-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 10px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+
+.lang-switch a {
+  padding: 0 4px;
+  opacity: 0.55;
+}
+
+.lang-switch a[aria-current="true"] {
+  opacity: 1;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
 .menu-button {
   display: none;
   border: 1px solid var(--beige);

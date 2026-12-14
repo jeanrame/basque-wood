@@ -81,6 +81,8 @@ function seo(formData: FormData) {
   return {
     seoTitle: text(formData, "seoTitle").slice(0, 70),
     seoDescription: text(formData, "seoDescription").slice(0, 160),
+    seoTitleEu: text(formData, "seoTitleEu").slice(0, 70),
+    seoDescriptionEu: text(formData, "seoDescriptionEu").slice(0, 160),
   };
 }
 
@@ -110,6 +112,7 @@ export async function saveCollectionAction(_state: EditorState, formData: FormDa
       slug,
       name,
       summary,
+      summaryEu: text(formData, "summaryEu"),
       imageUrl: await chosenImage(formData),
       imageAlt: text(formData, "imageAlt"),
       ...seo(formData),
@@ -154,7 +157,9 @@ export async function saveModelAction(_state: EditorState, formData: FormData): 
       collectionSlug,
       name,
       summary: text(formData, "summary"),
+      summaryEu: text(formData, "summaryEu"),
       headline: text(formData, "headline"),
+      headlineEu: text(formData, "headlineEu"),
       imageUrl: await chosenImage(formData),
       imageAlt: text(formData, "imageAlt"),
       ...seo(formData),
@@ -265,11 +270,14 @@ export async function saveProjectAction(_state: EditorState, formData: FormData)
     await saveProject({
       slug,
       title,
+      titleEu: text(formData, "titleEu"),
       summary: text(formData, "summary"),
+      summaryEu: text(formData, "summaryEu"),
       imageUrl: (await chosenImage(formData)) || null,
       imageAlt: text(formData, "imageAlt"),
       ...seo(formData),
       location: text(formData, "location") || null,
+      locationEu: text(formData, "locationEu"),
       sortOrder: existing ? order(formData) : nextOrder(await editorProjects()),
       published: visible(formData),
     });
@@ -322,6 +330,8 @@ export async function saveSiteSeoAction(_state: EditorState, formData: FormData)
     await saveSiteSeo({
       seoTitle: text(formData, "seoTitle").slice(0, 70),
       seoDescription: text(formData, "seoDescription").slice(0, 160),
+      seoTitleEu: text(formData, "seoTitleEu").slice(0, 70),
+      seoDescriptionEu: text(formData, "seoDescriptionEu").slice(0, 160),
       shareImage: shareUpload || text(formData, "shareImage"),
     });
     refresh();
@@ -341,6 +351,7 @@ export async function saveAtelierAction(_state: EditorState, formData: FormData)
     emailEurope: text(formData, "emailEurope"),
     emailLatam: text(formData, "emailLatam"),
     tagline: text(formData, "tagline"),
+    taglineEu: text(formData, "taglineEu"),
   };
   if (!record.company || !record.phone || !record.emailEurope || !record.tagline) {
     return { ok: false, error: "Empresa, teléfono, correo de Europa y texto son obligatorios." };

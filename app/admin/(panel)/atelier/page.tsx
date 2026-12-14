@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BasqueNote } from "@/components/admin/basque-note";
 import { EditorForm } from "@/components/admin/editor-form";
 import { saveAtelierAction } from "@/app/admin/content-actions";
 import { editorAtelier } from "@/lib/cms/content";
@@ -17,6 +18,7 @@ export default async function AtelierAdminPage() {
         </a>
       </header>
       <EditorForm action={saveAtelierAction}>
+        <BasqueNote />
         <label className="field">
           <span>Empresa</span>
           <input name="company" defaultValue={atelier.company} required />
@@ -44,6 +46,10 @@ export default async function AtelierAdminPage() {
         <label className="field">
           <span>Texto</span>
           <textarea name="tagline" defaultValue={atelier.tagline} required />
+        </label>
+        <label className="field">
+          <span>Texto · euskera</span>
+          <textarea name="taglineEu" defaultValue={atelier.taglineEu ?? ""} />
         </label>
       </EditorForm>
     </>

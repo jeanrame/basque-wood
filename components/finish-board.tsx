@@ -1,11 +1,15 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 import type { FinishOption, FinishRef } from "@/lib/finishes";
+import { localeFromPath } from "@/lib/i18n";
+import { copy } from "@/lib/i18n/copy";
 
 function FinishImage({ image }: { image: string | null }) {
   const [src, setSrc] = useState(image);
-  if (!src) return <span className="finish-photo is-empty">Sin imagen</span>;
+  const empty = copy(localeFromPath(usePathname()).locale).shared.noImage;
+  if (!src) return <span className="finish-photo is-empty">{empty}</span>;
 
   return (
     // Catalog files try jpg, then png, then webp. The name is already in the button label.
@@ -32,6 +36,7 @@ function dimensions(ref: FinishRef) {
 }
 
 export function FinishBoard({ options }: { options: FinishOption[] }) {
+  const text = copy(localeFromPath(usePathname()).locale).shared;
   const [open, setOpen] = useState<string | null>(null);
   const [active, setActive] = useState<{ option: string; level: string; ref: FinishRef } | null>(null);
   if (!options.length) return null;
@@ -61,12 +66,12 @@ export function FinishBoard({ options }: { options: FinishOption[] }) {
                     <span className="finish-pills">
                       {option.levels.map((level) => (
                         <span key={level.level} className={level.level === "0" ? "finish-pill is-quote" : "finish-pill"}>
-                          {level.label}
+                          {level.level === "0" ? text.quote : level.label}
                         </span>
                       ))}
                     </span>
                     <span className="finish-count">
-                      {count} {count === 1 ? "referencia" : "referencias"}
+                      {count} {count === 1 ? text.ref : text.refs}
                     </span>
                     <svg className="finish-chev" viewBox="0 0 24 24" aria-hidden="true">
                       <path d="m6 9 6 6 6-6" />
@@ -82,7 +87,13 @@ export function FinishBoard({ options }: { options: FinishOption[] }) {
                               type="button"
                               className="finish-swatch"
                               style={{ animationDelay: `${Math.min(index, 12) * 35}ms` }}
-                              onClick={() => setActive({ option: option.name, level: level.label, ref })}
+                              onClick={() =>
+                                setActive({
+                                  option: option.name,
+                                  level: level.level === "0" ? text.quote : level.label,
+                                  ref,
+                                })
+                              }
                             >
                               <FinishImage image={ref.image} />
                               <span className="finish-meta">
@@ -104,10 +115,10 @@ export function FinishBoard({ options }: { options: FinishOption[] }) {
       ))}
       {active ? (
         <div className="finish-modal" role="presentation">
-          <button type="button" className="finish-modal-backdrop" aria-label="Cerrar ficha" onClick={() => setActive(null)} />
+          <button type="button" className="finish-modal-backdrop" aria-label={text.closeSheet} onClick={() => setActive(null)} />
           <div className="finish-modal-card" role="dialog" aria-modal="true" aria-label={`${active.ref.code} ${active.ref.name}`}>
             <button type="button" className="finish-modal-close" onClick={() => setActive(null)}>
-              Cerrar
+              {text.close}
             </button>
             <FinishImage image={active.ref.image} />
             <div className="finish-modal-copy">
@@ -117,7 +128,7 @@ export function FinishBoard({ options }: { options: FinishOption[] }) {
               <p className="finish-modal-title">
                 {active.ref.code}. {active.ref.name}
               </p>
-              {dimensions(active.ref) ? <p>Formato: {dimensions(active.ref)}</p> : null}
+              {dimensions(active.ref) ? <p>{text.format}: {dimensions(active.ref)}</p> : null}
             </div>
           </div>
         </div>

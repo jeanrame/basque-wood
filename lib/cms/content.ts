@@ -24,6 +24,20 @@ function byOrder<T extends { sortOrder: number }>(items: T[]) {
   return [...items].sort((a, b) => a.sortOrder - b.sortOrder);
 }
 
+function missingEuColumn(message: string) {
+  const text = message.toLowerCase();
+  return (
+    text.includes("_eu") &&
+    (text.includes("column") || text.includes("schema cache") || text.includes("could not find") || text.includes("does not exist"))
+  );
+}
+
+const euMigration = "Para guardar el euskera, ejecuta supabase/migrations/0008_locale_eu.sql en Supabase.";
+
+function filledEu(row: Record<string, unknown>) {
+  return Object.entries(row).some(([key, value]) => key.endsWith("_eu") && String(value ?? "").trim());
+}
+
 function missingFinishColumn(message: string) {
   const text = message.toLowerCase();
   return (
@@ -52,10 +66,17 @@ function missingSeoColumn(message: string) {
 }
 
 function seoFields(row: object) {
-  const record = row as { seo_title?: string | null; seo_description?: string | null };
+  const record = row as {
+    seo_title?: string | null;
+    seo_description?: string | null;
+    seo_title_eu?: string | null;
+    seo_description_eu?: string | null;
+  };
   return {
     seoTitle: record.seo_title ?? "",
     seoDescription: record.seo_description ?? "",
+    seoTitleEu: record.seo_title_eu ?? "",
+    seoDescriptionEu: record.seo_description_eu ?? "",
   };
 }
 
@@ -77,17 +98,41 @@ async function upsertContent(
   row: Record<string, unknown>,
 ) {
   if (!db) return;
-  const { error } = await db.from(table).upsert(row);
-  if (!error) return;
-  if (!missingSeoColumn(error.message)) throw new Error(humanize(error.message));
-  const rest = { ...row };
-  delete rest.seo_title;
-  delete rest.seo_description;
-  const retry = await db.from(table).upsert(rest);
-  if (retry.error) throw new Error(humanize(retry.error.message));
-  if (String(row.seo_title ?? "").trim() || String(row.seo_description ?? "").trim()) {
-    throw new Error("El contenido se guardó. Para el título SEO, ejecuta supabase/migrations/0006_seo.sql.");
+  let payload = { ...row };
+  let droppedEu = false;
+  let droppedFinish = false;
+  let droppedSeo = false;
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const { error } = await db.from(table).upsert(payload);
+    if (!error) {
+      if (droppedEu && filledEu(row)) throw new Error(euMigration);
+      if (droppedFinish && row.finishes_enabled === false) {
+        throw new Error("La colección se guardó. Para ocultar los acabados, ejecuta supabase/migrations/0007_finishes.sql en Supabase.");
+      }
+      if (droppedSeo && (String(row.seo_title ?? "").trim() || String(row.seo_description ?? "").trim())) {
+        throw new Error("El contenido se guardó. Para el título SEO, ejecuta supabase/migrations/0006_seo.sql.");
+      }
+      return;
+    }
+    if (!droppedEu && missingEuColumn(error.message)) {
+      droppedEu = true;
+      payload = Object.fromEntries(Object.entries(payload).filter(([key]) => !key.endsWith("_eu")));
+      continue;
+    }
+    if (!droppedFinish && missingFinishColumn(error.message)) {
+      droppedFinish = true;
+      delete payload.finishes_enabled;
+      continue;
+    }
+    if (!droppedSeo && missingSeoColumn(error.message)) {
+      droppedSeo = true;
+      delete payload.seo_title;
+      delete payload.seo_description;
+      continue;
+    }
+    throw new Error(humanize(error.message));
   }
+  throw new Error(humanize("No se pudo guardar."));
 }
 
 function humanize(message: string) {
@@ -106,6 +151,7 @@ function humanize(message: string) {
   if (missingFinishTable(message) || missingFinishColumn(message)) {
     return "Falta la tabla de acabados. Ejecuta supabase/migrations/0007_finishes.sql en Supabase.";
   }
+  if (missingEuColumn(message)) return euMigration;
   return `No se pudo guardar. ${message}`;
 }
 
@@ -119,6 +165,7 @@ export async function editorCollections() {
   const db = await editorDb();
   if (!db) return byOrder((await readLocalStore()).collections);
   const selections = [
+    "slug, name, summary, summary_eu, image_url, image_alt, seo_title, seo_description, seo_title_eu, seo_description_eu, finishes_enabled, sort_order, published",
     "slug, name, summary, image_url, image_alt, seo_title, seo_description, finishes_enabled, sort_order, published",
     "slug, name, summary, image_url, image_alt, seo_title, seo_description, sort_order, published",
     "slug, name, summary, image_url, image_alt, sort_order, published",
@@ -127,6 +174,7 @@ export async function editorCollections() {
     slug: string;
     name: string;
     summary: string;
+    summary_eu?: string | null;
     image_url: string;
     image_alt?: string | null;
     seo_title?: string | null;
@@ -143,7 +191,7 @@ export async function editorCollections() {
       break;
     }
     lastError = result.error.message;
-    if (!missingFinishColumn(lastError) && !missingSeoColumn(lastError)) break;
+    if (!missingFinishColumn(lastError) && !missingSeoColumn(lastError) && !missingEuColumn(lastError)) break;
   }
   if (!data) throw new Error(humanize(lastError));
   return data.map(
@@ -151,6 +199,7 @@ export async function editorCollections() {
       slug: row.slug,
       name: row.name,
       summary: row.summary,
+      summaryEu: row.summary_eu ?? "",
       imageUrl: row.image_url,
       imageAlt: row.image_alt ?? "",
       ...seoFields(row),
@@ -164,46 +213,103 @@ export async function editorCollections() {
 export async function editorModels() {
   const db = await editorDb();
   if (!db) return byOrder((await readLocalStore()).models);
-  const data = await rowsOrLegacy(
-    db.from("bw_models").select("slug, collection_slug, name, summary, headline, image_url, image_alt, seo_title, seo_description, sort_order, published").order("sort_order"),
-    () => db.from("bw_models").select("slug, collection_slug, name, summary, headline, image_url, image_alt, sort_order, published").order("sort_order"),
-  );
-  return data.map(
-    (row): KitchenModel => ({
-      slug: row.slug,
-      collectionSlug: row.collection_slug,
-      name: row.name,
-      summary: row.summary,
-      headline: row.headline,
-      imageUrl: row.image_url,
-      imageAlt: row.image_alt ?? "",
-      ...seoFields(row),
-      sortOrder: row.sort_order,
-      published: row.published,
-    }),
-  );
+  const selections = [
+    "slug, collection_slug, name, summary, summary_eu, headline, headline_eu, image_url, image_alt, seo_title, seo_description, seo_title_eu, seo_description_eu, sort_order, published",
+    "slug, collection_slug, name, summary, headline, image_url, image_alt, seo_title, seo_description, sort_order, published",
+    "slug, collection_slug, name, summary, headline, image_url, image_alt, sort_order, published",
+  ];
+  let data: Array<Record<string, unknown>> | null = null;
+  let lastError = "No se pudo leer los modelos.";
+  for (const selection of selections) {
+    const result = await db.from("bw_models").select(selection).order("sort_order");
+    if (!result.error) {
+      data = (result.data ?? []) as unknown as Array<Record<string, unknown>>;
+      break;
+    }
+    lastError = result.error.message;
+    if (!missingSeoColumn(lastError) && !missingEuColumn(lastError)) break;
+  }
+  if (!data) throw new Error(humanize(lastError));
+  return data.map((row): KitchenModel => {
+    const item = row as unknown as {
+      slug: string;
+      collection_slug: string;
+      name: string;
+      summary: string;
+      summary_eu?: string | null;
+      headline: string;
+      headline_eu?: string | null;
+      image_url: string;
+      image_alt?: string | null;
+      sort_order: number;
+      published: boolean;
+    };
+    return {
+      slug: item.slug,
+      collectionSlug: item.collection_slug,
+      name: item.name,
+      summary: item.summary,
+      summaryEu: item.summary_eu ?? "",
+      headline: item.headline,
+      headlineEu: item.headline_eu ?? "",
+      imageUrl: item.image_url,
+      imageAlt: item.image_alt ?? "",
+      ...seoFields(item),
+      sortOrder: item.sort_order,
+      published: item.published,
+    };
+  });
 }
 
 export async function editorProjects() {
   const db = await editorDb();
   if (!db) return byOrder((await readLocalStore()).projects);
-  const data = await rowsOrLegacy(
-    db.from("bw_projects").select("slug, title, summary, image_url, image_alt, seo_title, seo_description, location, sort_order, published").order("sort_order"),
-    () => db.from("bw_projects").select("slug, title, summary, image_url, image_alt, location, sort_order, published").order("sort_order"),
-  );
-  return data.map(
-    (row): Project => ({
-      slug: row.slug,
-      title: row.title,
-      summary: row.summary,
-      imageUrl: row.image_url,
-      imageAlt: row.image_alt ?? "",
-      ...seoFields(row),
-      location: row.location,
-      sortOrder: row.sort_order,
-      published: row.published,
-    }),
-  );
+  const selections = [
+    "slug, title, title_eu, summary, summary_eu, image_url, image_alt, seo_title, seo_description, seo_title_eu, seo_description_eu, location, location_eu, sort_order, published",
+    "slug, title, summary, image_url, image_alt, seo_title, seo_description, location, sort_order, published",
+    "slug, title, summary, image_url, image_alt, location, sort_order, published",
+  ];
+  let data: Array<Record<string, unknown>> | null = null;
+  let lastError = "No se pudo leer los proyectos.";
+  for (const selection of selections) {
+    const result = await db.from("bw_projects").select(selection).order("sort_order");
+    if (!result.error) {
+      data = (result.data ?? []) as unknown as Array<Record<string, unknown>>;
+      break;
+    }
+    lastError = result.error.message;
+    if (!missingSeoColumn(lastError) && !missingEuColumn(lastError)) break;
+  }
+  if (!data) throw new Error(humanize(lastError));
+  return data.map((row): Project => {
+    const item = row as unknown as {
+      slug: string;
+      title: string;
+      title_eu?: string | null;
+      summary: string;
+      summary_eu?: string | null;
+      image_url: string | null;
+      image_alt?: string | null;
+      location: string | null;
+      location_eu?: string | null;
+      sort_order: number;
+      published: boolean;
+    };
+    return {
+      slug: item.slug,
+      title: item.title,
+      titleEu: item.title_eu ?? "",
+      summary: item.summary,
+      summaryEu: item.summary_eu ?? "",
+      imageUrl: item.image_url,
+      imageAlt: item.image_alt ?? "",
+      ...seoFields(item),
+      location: item.location,
+      locationEu: item.location_eu ?? "",
+      sortOrder: item.sort_order,
+      published: item.published,
+    };
+  });
 }
 
 export async function editorGallery() {
@@ -232,19 +338,40 @@ export async function editorAtelier() {
   if (!db) return (await readLocalStore()).atelier;
   const { data, error } = await db
     .from("bw_atelier")
-    .select("company, address_line_1, address_line_2, phone, phone_href, email_europe, email_latam, tagline")
+    .select("company, address_line_1, address_line_2, phone, phone_href, email_europe, email_latam, tagline, tagline_eu")
     .eq("id", 1)
     .single();
+  if (error && missingEuColumn(error.message)) {
+    const basic = await db
+      .from("bw_atelier")
+      .select("company, address_line_1, address_line_2, phone, phone_href, email_europe, email_latam, tagline")
+      .eq("id", 1)
+      .single();
+    if (basic.error) throw new Error(humanize(basic.error.message));
+    return {
+      company: basic.data.company,
+      addressLine1: basic.data.address_line_1,
+      addressLine2: basic.data.address_line_2,
+      phone: basic.data.phone,
+      phoneHref: basic.data.phone_href,
+      emailEurope: basic.data.email_europe,
+      emailLatam: basic.data.email_latam,
+      tagline: basic.data.tagline,
+      taglineEu: "",
+    } satisfies Atelier;
+  }
   if (error) throw new Error(humanize(error.message));
+  const row = data as typeof data & { tagline_eu?: string | null };
   return {
-    company: data.company,
-    addressLine1: data.address_line_1,
-    addressLine2: data.address_line_2,
-    phone: data.phone,
-    phoneHref: data.phone_href,
-    emailEurope: data.email_europe,
-    emailLatam: data.email_latam,
-    tagline: data.tagline,
+    company: row.company,
+    addressLine1: row.address_line_1,
+    addressLine2: row.address_line_2,
+    phone: row.phone,
+    phoneHref: row.phone_href,
+    emailEurope: row.email_europe,
+    emailLatam: row.email_latam,
+    tagline: row.tagline,
+    taglineEu: row.tagline_eu ?? "",
   } satisfies Atelier;
 }
 
@@ -307,24 +434,17 @@ export async function saveCollection(record: Collection) {
     slug: record.slug,
     name: record.name,
     summary: record.summary,
+    summary_eu: record.summaryEu ?? "",
     image_url: record.imageUrl,
     image_alt: record.imageAlt ?? "",
     seo_title: record.seoTitle ?? "",
     seo_description: record.seoDescription ?? "",
+    seo_title_eu: record.seoTitleEu ?? "",
+    seo_description_eu: record.seoDescriptionEu ?? "",
     sort_order: record.sortOrder,
     published: record.published !== false,
     finishes_enabled: record.finishesEnabled !== false,
   };
-  const first = await db.from("bw_collections").upsert(row);
-  if (!first.error) return;
-  if (missingFinishColumn(first.error.message)) {
-    delete row.finishes_enabled;
-    await upsertContent(db, "bw_collections", row);
-    if (record.finishesEnabled === false) {
-      throw new Error("La colección se guardó. Para ocultar los acabados, ejecuta supabase/migrations/0007_finishes.sql en Supabase.");
-    }
-    return;
-  }
   await upsertContent(db, "bw_collections", row);
 }
 
@@ -366,11 +486,15 @@ export async function saveModel(record: KitchenModel) {
     collection_slug: record.collectionSlug,
     name: record.name,
     summary: record.summary,
+    summary_eu: record.summaryEu ?? "",
     headline: record.headline,
+    headline_eu: record.headlineEu ?? "",
     image_url: record.imageUrl,
     image_alt: record.imageAlt ?? "",
     seo_title: record.seoTitle ?? "",
     seo_description: record.seoDescription ?? "",
+    seo_title_eu: record.seoTitleEu ?? "",
+    seo_description_eu: record.seoDescriptionEu ?? "",
     sort_order: record.sortOrder,
     published: record.published !== false,
   });
@@ -405,12 +529,17 @@ export async function saveProject(record: Project) {
   await upsertContent(db, "bw_projects", {
     slug: record.slug,
     title: record.title,
+    title_eu: record.titleEu ?? "",
     summary: record.summary,
+    summary_eu: record.summaryEu ?? "",
     image_url: record.imageUrl,
     image_alt: record.imageAlt ?? "",
     seo_title: record.seoTitle ?? "",
     seo_description: record.seoDescription ?? "",
+    seo_title_eu: record.seoTitleEu ?? "",
+    seo_description_eu: record.seoDescriptionEu ?? "",
     location: record.location,
+    location_eu: record.locationEu ?? "",
     sort_order: record.sortOrder,
     published: record.published !== false,
   });
@@ -485,8 +614,26 @@ export async function saveAtelier(record: Atelier) {
     email_europe: record.emailEurope,
     email_latam: record.emailLatam,
     tagline: record.tagline,
+    tagline_eu: record.taglineEu ?? "",
   });
-  if (error) throw new Error(humanize(error.message));
+  if (!error) return;
+  if (missingEuColumn(error.message)) {
+    const retry = await db.from("bw_atelier").upsert({
+      id: 1,
+      company: record.company,
+      address_line_1: record.addressLine1,
+      address_line_2: record.addressLine2,
+      phone: record.phone,
+      phone_href: record.phoneHref,
+      email_europe: record.emailEurope,
+      email_latam: record.emailLatam,
+      tagline: record.tagline,
+    });
+    if (retry.error) throw new Error(humanize(retry.error.message));
+    if (record.taglineEu?.trim()) throw new Error(euMigration);
+    return;
+  }
+  throw new Error(humanize(error.message));
 }
 
 const sortTables = {
@@ -530,26 +677,48 @@ export async function editorSiteSeo() {
     return {
       seoTitle: atelier.seoTitle ?? "",
       seoDescription: atelier.seoDescription ?? "",
+      seoTitleEu: atelier.seoTitleEu ?? "",
+      seoDescriptionEu: atelier.seoDescriptionEu ?? "",
       shareImage: atelier.shareImage ?? "",
     };
   }
-  const { data, error } = await db
+  let result = await db
     .from("bw_atelier")
-    .select("seo_title, seo_description, share_image")
+    .select("seo_title, seo_description, seo_title_eu, seo_description_eu, share_image")
     .eq("id", 1)
     .maybeSingle();
-  if (error) {
-    if (missingSeoColumn(error.message)) return { seoTitle: "", seoDescription: "", shareImage: "" };
-    throw new Error(humanize(error.message));
+  if (result.error && missingEuColumn(result.error.message)) {
+    result = await db.from("bw_atelier").select("seo_title, seo_description, share_image").eq("id", 1).maybeSingle();
   }
+  if (result.error) {
+    if (missingSeoColumn(result.error.message)) {
+      return { seoTitle: "", seoDescription: "", seoTitleEu: "", seoDescriptionEu: "", shareImage: "" };
+    }
+    throw new Error(humanize(result.error.message));
+  }
+  const data = result.data as {
+    seo_title?: string | null;
+    seo_description?: string | null;
+    seo_title_eu?: string | null;
+    seo_description_eu?: string | null;
+    share_image?: string | null;
+  } | null;
   return {
     seoTitle: data?.seo_title ?? "",
     seoDescription: data?.seo_description ?? "",
+    seoTitleEu: data?.seo_title_eu ?? "",
+    seoDescriptionEu: data?.seo_description_eu ?? "",
     shareImage: data?.share_image ?? "",
   };
 }
 
-export async function saveSiteSeo(record: { seoTitle: string; seoDescription: string; shareImage: string }) {
+export async function saveSiteSeo(record: {
+  seoTitle: string;
+  seoDescription: string;
+  seoTitleEu?: string;
+  seoDescriptionEu?: string;
+  shareImage: string;
+}) {
   await requireWriter();
   const db = await editorDb();
   if (!db) {
@@ -563,15 +732,34 @@ export async function saveSiteSeo(record: { seoTitle: string; seoDescription: st
     .update({
       seo_title: record.seoTitle,
       seo_description: record.seoDescription,
+      seo_title_eu: record.seoTitleEu ?? "",
+      seo_description_eu: record.seoDescriptionEu ?? "",
       share_image: record.shareImage,
     })
     .eq("id", 1);
-  if (error) {
-    if (missingSeoColumn(error.message)) {
-      throw new Error("Falta la sección SEO en Supabase. Ejecuta supabase/migrations/0006_seo.sql.");
+  if (!error) return;
+  if (missingEuColumn(error.message)) {
+    const retry = await db
+      .from("bw_atelier")
+      .update({
+        seo_title: record.seoTitle,
+        seo_description: record.seoDescription,
+        share_image: record.shareImage,
+      })
+      .eq("id", 1);
+    if (retry.error) {
+      if (missingSeoColumn(retry.error.message)) {
+        throw new Error("Falta la sección SEO en Supabase. Ejecuta supabase/migrations/0006_seo.sql.");
+      }
+      throw new Error(humanize(retry.error.message));
     }
-    throw new Error(humanize(error.message));
+    if (record.seoTitleEu?.trim() || record.seoDescriptionEu?.trim()) throw new Error(euMigration);
+    return;
   }
+  if (missingSeoColumn(error.message)) {
+    throw new Error("Falta la sección SEO en Supabase. Ejecuta supabase/migrations/0006_seo.sql.");
+  }
+  throw new Error(humanize(error.message));
 }
 
 function storagePath(url: string) {

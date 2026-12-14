@@ -3,51 +3,56 @@ import Image from "next/image";
 import Link from "next/link";
 import { listProjects } from "@/lib/content";
 import { archiveProjects } from "@/lib/content/public-copy";
+import { localize, withLocale } from "@/lib/i18n";
+import { copy } from "@/lib/i18n/copy";
+import { getLocale } from "@/lib/locale";
 import { pageMeta } from "@/lib/site";
 
-export const metadata = pageMeta(
-  "Proyectos",
-  "Proyectos de Basque Wood: cocinas de madera que convierten una idea en un espacio con carácter.",
-  "/archivo",
-  "/images/archivo-hero.jpg",
-);
+export async function generateMetadata() {
+  const locale = await getLocale();
+  const text = copy(locale);
+  return pageMeta(text.projects.title, text.projects.description, "/archivo", "/images/archivo-hero.jpg", locale);
+}
 
 export default async function ArchivePage() {
-  const stored = await listProjects();
+  const [stored, locale] = await Promise.all([listProjects(), getLocale()]);
+  const text = copy(locale);
   const projects =
     stored.length > 0
       ? stored.map((project) => {
+          const summary = localize(locale, project.summary, project.summaryEu);
           const year = /^\d{4}$/.test(project.summary.trim()) ? project.summary.trim() : "";
           return {
-            title: project.title,
+            title: localize(locale, project.title, project.titleEu),
             year,
-            note: year ? "" : project.summary,
-            location: project.location ?? "",
+            note: year ? "" : summary,
+            location: localize(locale, project.location, project.locationEu),
           };
         })
-      : archiveProjects.map((project) => ({ ...project, note: "" }));
+      : archiveProjects.map((project) => ({
+          title: project.title,
+          year: project.year,
+          note: "",
+          location: locale === "eu" ? project.locationEu : project.location,
+        }));
 
   return (
     <main>
       <section className="archive-hero">
         <div>
-          <p className="eyebrow">Basque Wood / Proyectos</p>
+          <p className="eyebrow">{text.projects.eyebrow}</p>
           <h1 className="display">
-            Proyectos que
+            {text.projects.line1}
             <br />
-            inspiran. Madera que
+            {text.projects.line2}
             <br />
-            transforma.
+            {text.projects.line3}
           </h1>
-          <p className="lede wide">
-            En Basque Wood, convertimos cada idea en un espacio con carácter. Explora nuestros
-            proyectos y descubre cómo la madera aporta calidez, personalidad y belleza a cada
-            rincón.
-          </p>
+          <p className="lede wide">{text.projects.lede}</p>
         </div>
         <Image
           src="/images/archivo-hero.jpg"
-          alt="Cocina de madera con isla de mármol, vitrinas iluminadas y ventana al patio."
+          alt={text.projects.heroAlt}
           width={640}
           height={420}
           priority
@@ -66,9 +71,9 @@ export default async function ArchivePage() {
         ))}
       </ul>
       <section className="closing">
-        <h2>Tu forma de vivir, nuestro punto de partida.</h2>
-        <Link className="button button-dark" href="/contacto">
-          Hablemos de tu proyecto →
+        <h2>{text.shared.closing}</h2>
+        <Link className="button button-dark" href={withLocale(locale, "/contacto")}>
+          {text.shared.talkProject}
         </Link>
         <Image src="/images/sheep-pair.jpg" alt="" width={310} height={132} className="closing-mark" aria-hidden="true" />
       </section>

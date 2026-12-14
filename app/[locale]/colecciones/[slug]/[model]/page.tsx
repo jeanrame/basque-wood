@@ -7,37 +7,42 @@ import { getCollection, listFinishes, listModels } from "@/lib/content";
 import { listModelImages } from "@/lib/content/model-images";
 import { presentFinishes } from "@/lib/finishes";
 import { FinishBoard } from "@/components/finish-board";
+import { localize, withLocale } from "@/lib/i18n";
+import { copy } from "@/lib/i18n/copy";
+import { getLocale } from "@/lib/locale";
 import { pageMeta, photoAlt } from "@/lib/site";
 
 type PageProps = { params: Promise<{ slug: string; model: string }> };
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug, model: modelSlug } = await params;
-  const models = await listModels(slug);
+  const [models, collection, locale] = await Promise.all([listModels(slug), getCollection(slug), getLocale()]);
   const model = models.find((item) => item.slug === modelSlug);
-  const collection = await getCollection(slug);
   if (!model) return { title: "Modelo" };
-  const description =
-    model.seoDescription?.trim() ||
-    model.headline ||
-    model.summary ||
-    `Cocina ${model.name} de la colección ${collection?.name ?? ""}.`;
+  const text = copy(locale);
+  const headline = localize(locale, model.headline, model.headlineEu);
+  const summary = localize(locale, model.summary, model.summaryEu);
+  const description = (locale === "eu" ? model.seoDescriptionEu : model.seoDescription)?.trim() || headline || summary;
+  const title = (locale === "eu" ? model.seoTitleEu : model.seoTitle)?.trim() || `${model.name}`;
   return pageMeta(
-    model.seoTitle?.trim() || `${model.name}, cocina de madera`,
-    model.seoDescription?.trim() ? description : `${description} Ficha de ${model.name}, Basque Wood.`,
+    title,
+    description || `${model.name}, ${text.shared.modelKitchen}, Basque Wood.`,
     `/colecciones/${slug}/${model.slug}`,
     model.imageUrl,
+    locale,
   );
 }
 
 export default async function ModelPage({ params }: PageProps) {
   const { slug, model: modelSlug } = await params;
-  const collection = await getCollection(slug);
-  const models = await listModels(slug);
+  const [collection, models, locale] = await Promise.all([getCollection(slug), listModels(slug), getLocale()]);
   const model = models.find((item) => item.slug === modelSlug);
   if (!collection || !model) notFound();
+  const text = copy(locale);
+  const headline = localize(locale, model.headline, model.headlineEu);
+  const summary = localize(locale, model.summary, model.summaryEu);
   const siblings = models.filter((item) => item.slug !== model.slug);
-  const pendingCopy = model.summary.startsWith("Modelo de la colección");
+  const pendingCopy = model.summary.startsWith("Modelo de la colección") && !summary;
   const gallery = (await listModelImages(model.slug)).filter((image) => image.imageUrl !== model.imageUrl);
   const finishExtras =
     collection.finishesEnabled === false
@@ -48,31 +53,31 @@ export default async function ModelPage({ params }: PageProps) {
     gallery.length > 0
       ? [
           {
-            label: "01  /  Vista de cocina",
+            label: `01  /  ${text.model.shot1}`,
             src: model.imageUrl,
-            alt: photoAlt(model.imageAlt, `Vista de la cocina ${model.name}`),
+            alt: photoAlt(model.imageAlt, `${text.model.shot1} ${model.name}`),
           },
           ...gallery.map((image, index) => ({
-            label: `${String(index + 2).padStart(2, "0")}  /  ${image.imageAlt?.trim() || "Detalle"}`,
+            label: `${String(index + 2).padStart(2, "0")}  /  ${image.imageAlt?.trim() || text.model.kitchen}`,
             src: image.imageUrl,
-            alt: photoAlt(image.imageAlt, `Detalle de la cocina ${model.name}`),
+            alt: photoAlt(image.imageAlt, `${text.model.detailAlt} ${model.name}`),
           })),
         ]
       : [
           {
-            label: "01  /  Vista de cocina",
+            label: `01  /  ${text.model.shot1}`,
             src: model.imageUrl,
-            alt: photoAlt(model.imageAlt, `Vista de la cocina ${model.name}`),
+            alt: photoAlt(model.imageAlt, `${text.model.shot1} ${model.name}`),
           },
           {
-            label: "02  /  La veta, protagonista",
+            label: `02  /  ${text.model.shot2}`,
             src: "/images/material-wood.jpg",
-            alt: `Veta de madera del modelo ${model.name}.`,
+            alt: `${text.model.grainAlt} ${model.name}.`,
           },
           {
-            label: "03  /  El valor del encuentro",
+            label: `03  /  ${text.model.shot3}`,
             src: "/images/philosophy-wood.jpg",
-            alt: `Detalle de ebanistería del modelo ${model.name}.`,
+            alt: `${text.model.detailAlt} ${model.name}.`,
           },
         ];
 
@@ -80,22 +85,22 @@ export default async function ModelPage({ params }: PageProps) {
     <main>
       <section className="split model-hero">
         <div>
-          <Link className="button button-line back" href={`/colecciones/${collection.slug}`}>
-            Volver a {collection.name} →
+          <Link className="button button-line back" href={withLocale(locale, `/colecciones/${collection.slug}`)}>
+            {text.model.back} {collection.name} →
           </Link>
           <p className="eyebrow">
             {collection.name} / {model.name}
           </p>
           <h1 className="display">{model.name}</h1>
-          {model.headline ? <p className="lede wide">{model.headline}</p> : null}
-          {pendingCopy ? null : <p className="body-copy">{model.summary}</p>}
-          <Link className="button button-line" href="/contacto">
-            Consultar sobre {model.name} →
+          {headline ? <p className="lede wide">{headline}</p> : null}
+          {pendingCopy ? null : <p className="body-copy">{summary}</p>}
+          <Link className="button button-line" href={withLocale(locale, "/contacto")}>
+            {text.model.consult} {model.name} →
           </Link>
         </div>
         <Image
           src={model.imageUrl}
-          alt={photoAlt(model.imageAlt, `Cocina ${model.name} de la colección ${collection.name}`)}
+          alt={photoAlt(model.imageAlt, `${text.shared.modelKitchen} ${model.name}`)}
           width={662}
           height={720}
           className="portrait"
@@ -105,9 +110,9 @@ export default async function ModelPage({ params }: PageProps) {
 
       <section className="story">
         <h2>
-          La memoria
+          {text.model.memory1}
           <br />
-          de la materia.
+          {text.model.memory2}
         </h2>
         <p className="eyebrow">
           {collection.name} / {model.name}
@@ -116,7 +121,7 @@ export default async function ModelPage({ params }: PageProps) {
 
       <section className="section detail-gallery">
         <p className="section-label">
-          {model.name} / Cocina y detalles
+          {model.name} / {text.model.kitchen}
         </p>
         <figure className="detail-wide">
           <Image src={shots[0].src} alt={shots[0].alt} width={1336} height={500} />
@@ -137,39 +142,41 @@ export default async function ModelPage({ params }: PageProps) {
           "@context": "https://schema.org",
           "@type": "BreadcrumbList",
           itemListElement: [
-            { "@type": "ListItem", position: 1, name: "Inicio", item: "/" },
-            { "@type": "ListItem", position: 2, name: "Familias", item: "/colecciones" },
+            { "@type": "ListItem", position: 1, name: text.nav.home, item: withLocale(locale, "/") },
+            { "@type": "ListItem", position: 2, name: text.nav.families, item: withLocale(locale, "/colecciones") },
             {
               "@type": "ListItem",
               position: 3,
               name: collection.name,
-              item: `/colecciones/${collection.slug}`,
+              item: withLocale(locale, `/colecciones/${collection.slug}`),
             },
             {
               "@type": "ListItem",
               position: 4,
               name: model.name,
-              item: `/colecciones/${collection.slug}/${model.slug}`,
+              item: withLocale(locale, `/colecciones/${collection.slug}/${model.slug}`),
             },
           ],
         }}
       />
       {finishes.length ? (
         <section className="section finish-section">
-          <p className="section-label">Acabados de {model.name}</p>
-          <h2 className="display mid">Elige el nivel.</h2>
-          <p className="lede wide">
-            Cada referencia se ofrece en el nivel correspondiente, con su medida y su muestra.
+          <p className="section-label">
+            {text.finishes.of} {model.name}
           </p>
+          <h2 className="display mid">{text.model.choose}</h2>
+          <p className="lede wide">{text.model.finishesLede}</p>
           <FinishBoard options={finishes} />
         </section>
       ) : null}
 
       <section className="section">
-        <h2 className="follow">Sigue explorando {collection.name}.</h2>
+        <h2 className="follow">
+          {text.model.keep} {collection.name}.
+        </h2>
         <div className="sibling-row">
           {siblings.map((sibling) => (
-            <Link key={sibling.slug} href={`/colecciones/${collection.slug}/${sibling.slug}`}>
+            <Link key={sibling.slug} href={withLocale(locale, `/colecciones/${collection.slug}/${sibling.slug}`)}>
               {sibling.name} →
             </Link>
           ))}
@@ -177,9 +184,11 @@ export default async function ModelPage({ params }: PageProps) {
       </section>
 
       <section className="consult">
-        <h2>Hagamos de {model.name} tu próximo proyecto.</h2>
-        <Link className="button button-fill" href="/contacto">
-          Consultar sobre {model.name} →
+        <h2>
+          {text.model.next} {model.name} {text.model.nextEnd}
+        </h2>
+        <Link className="button button-fill" href={withLocale(locale, "/contacto")}>
+          {text.model.consult} {model.name} →
         </Link>
       </section>
     </main>

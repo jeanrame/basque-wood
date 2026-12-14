@@ -1,4 +1,14 @@
-export function SeoFields({ title, description }: { title?: string; description?: string }) {
+export function SeoFields({
+  title,
+  description,
+  titleEu,
+  descriptionEu,
+}: {
+  title?: string;
+  description?: string;
+  titleEu?: string;
+  descriptionEu?: string;
+}) {
   return (
     <fieldset className="cms-seo">
       <legend>SEO</legend>
@@ -11,8 +21,16 @@ export function SeoFields({ title, description }: { title?: string; description?
         <input name="seoTitle" maxLength={70} defaultValue={title ?? ""} />
       </label>
       <label className="field">
+        <span>Título en buscadores · euskera</span>
+        <input name="seoTitleEu" maxLength={70} defaultValue={titleEu ?? ""} />
+      </label>
+      <label className="field">
         <span>Descripción en buscadores</span>
         <textarea name="seoDescription" maxLength={160} rows={3} defaultValue={description ?? ""} />
+      </label>
+      <label className="field">
+        <span>Descripción en buscadores · euskera</span>
+        <textarea name="seoDescriptionEu" maxLength={160} rows={3} defaultValue={descriptionEu ?? ""} />
       </label>
     </fieldset>
   );

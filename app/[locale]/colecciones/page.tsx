@@ -3,30 +3,31 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { listCollections, listModels } from "@/lib/content";
 import { familyLine } from "@/lib/content/public-copy";
+import { withLocale } from "@/lib/i18n";
+import { copy } from "@/lib/i18n/copy";
+import { getLocale } from "@/lib/locale";
 import { pageMeta, photoAlt } from "@/lib/site";
 
-export const metadata = pageMeta(
-  "Familias",
-  "Tres familias de cocinas de madera a medida: Insignia, Esenciales y Clásicas. Basque Wood, Navarra.",
-  "/colecciones",
-);
+export async function generateMetadata() {
+  const locale = await getLocale();
+  const text = copy(locale);
+  return pageMeta(text.families.title, text.families.description, "/colecciones", undefined, locale);
+}
 
 export default async function CollectionsPage() {
-  const [collections, models] = await Promise.all([listCollections(), listModels()]);
+  const [collections, models, locale] = await Promise.all([listCollections(), listModels(), getLocale()]);
+  const text = copy(locale);
 
   return (
     <main>
       <section className="interior tight">
-        <p className="eyebrow">Basque Wood / Colecciones</p>
+        <p className="eyebrow">{text.families.eyebrow}</p>
         <h1 className="display">
-          Tres miradas.
+          {text.families.line1}
           <br />
-          Una misma esencia.
+          {text.families.line2}
         </h1>
-        <p className="lede wide">
-          Explora nuestras líneas de mobiliario de cocina a medida y descubre el estilo que mejor se
-          adapta a tu proyecto de vivienda o interiorismo.
-        </p>
+        <p className="lede wide">{text.families.lede}</p>
       </section>
       <div className="collection-rows">
         {collections.map((collection, index) => {
@@ -40,19 +41,19 @@ export default async function CollectionsPage() {
             >
               <Image
                 src={collection.imageUrl}
-                alt={photoAlt(collection.imageAlt, `Cocina de la colección ${collection.name}`)}
+                alt={photoAlt(collection.imageAlt, `${text.shared.collectionKitchen} ${collection.name}`)}
                 width={650}
                 height={420}
               />
               <div>
                 <p className="eyebrow">
-                  {String(index + 1).padStart(2, "0")} / Colección
+                  {String(index + 1).padStart(2, "0")} / {text.families.collection}
                 </p>
                 <h2>{collection.name}</h2>
-                <p>{familyLine(collection.slug, collection.summary)}</p>
+                <p>{familyLine(collection.slug, collection.summary, locale, collection.summaryEu)}</p>
                 <p className="model-names">{names.join(" · ")}</p>
-                <Link className="button button-line" href={`/colecciones/${collection.slug}`}>
-                  Descubrir {collection.name} →
+                <Link className="button button-line" href={withLocale(locale, `/colecciones/${collection.slug}`)}>
+                  {text.families.discover} {collection.name} →
                 </Link>
               </div>
             </article>

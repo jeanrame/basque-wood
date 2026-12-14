@@ -4,45 +4,20 @@ import { JsonLd } from "@/components/json-ld";
 import { Reveal } from "@/components/reveal";
 import { getAtelier, listCollections, listModels } from "@/lib/content";
 import { homeLine } from "@/lib/content/public-copy";
+import { localize, withLocale } from "@/lib/i18n";
+import { copy } from "@/lib/i18n/copy";
+import { getLocale } from "@/lib/locale";
 import { photoAlt, siteUrl } from "@/lib/site";
 
-const pillars = [
-  {
-    number: "01",
-    title: "Basque",
-    text: "Origen e identidad. La cultura gastronómica del País Vasco y Navarra inspira nuestra forma de diseñar cocinas vividas y funcionales.",
-    image: "/images/pillar-basque.jpg",
-    alt: "Paisaje y luz del norte, origen de las cocinas Basque Wood.",
-    className: "pillar pillar-basque",
-  },
-  {
-    number: "02",
-    title: "Wood",
-    text: "Trabajamos con roble, nogal y maderas recuperadas que aportan calidez, resistencia y carácter único.",
-    image: "/images/pillar-wood.jpg",
-    alt: "Detalle de veta de madera natural usada en las cocinas.",
-    className: "pillar",
-  },
-  {
-    number: "03",
-    title: "Design",
-    text: "Proporciones exactas, herrajes ocultos y acabados de precisión técnica para el día a día.",
-    image: "/images/pillar-design.jpg",
-    alt: "Composición de una cocina contemporánea con proporción y detalle.",
-    className: "pillar pillar-design",
-  },
-  {
-    number: "04",
-    title: "Tailor-made",
-    text: "Fabricación 100 % a medida. Cada proyecto de cocina se adapta a tu arquitectura, tus hábitos y tu forma de habitar el hogar.",
-    image: "/images/pillar-tailor.jpg",
-    alt: "Cocina hecha a medida, adaptada a la arquitectura de la casa.",
-    className: "pillar pillar-tailor",
-  },
-];
-
 export default async function HomePage() {
-  const [collections, atelier] = await Promise.all([listCollections(), getAtelier()]);
+  const [collections, atelier, locale] = await Promise.all([listCollections(), getAtelier(), getLocale()]);
+  const text = copy(locale);
+  const pillars = [
+    { number: "01", title: "Basque", text: text.home.pillar1, image: "/images/pillar-basque.jpg", alt: text.home.pillar1, className: "pillar pillar-basque" },
+    { number: "02", title: "Wood", text: text.home.pillar2, image: "/images/pillar-wood.jpg", alt: text.home.pillar2, className: "pillar" },
+    { number: "03", title: "Design", text: text.home.pillar3, image: "/images/pillar-design.jpg", alt: text.home.pillar3, className: "pillar pillar-design" },
+    { number: "04", title: "Tailor-made", text: text.home.pillar4, image: "/images/pillar-tailor.jpg", alt: text.home.pillar4, className: "pillar pillar-tailor" },
+  ];
   const cards = await Promise.all(
     collections.map(async (collection) => ({
       collection,
@@ -60,8 +35,8 @@ export default async function HomePage() {
               "@type": "WebSite",
               name: "BASQUE WOOD",
               url: siteUrl(),
-              description: atelier.tagline,
-              inLanguage: "es",
+              description: localize(locale, atelier.tagline, atelier.taglineEu),
+              inLanguage: locale,
             },
             {
               "@type": "LocalBusiness",
@@ -70,7 +45,7 @@ export default async function HomePage() {
               image: `${siteUrl()}/images/hero.jpg`,
               telephone: atelier.phone,
               email: atelier.emailEurope,
-              description: atelier.tagline,
+              description: localize(locale, atelier.tagline, atelier.taglineEu),
               address: {
                 "@type": "PostalAddress",
                 streetAddress: atelier.addressLine1,
@@ -84,29 +59,20 @@ export default async function HomePage() {
           ],
         }}
       />
-      <section className="hero" aria-label="Desde el corazón del País Vasco">
+      <section className="hero" aria-label={text.home.heroLabel}>
         <div className="hero-media">
-          <Image
-            src="/images/hero.jpg"
-            alt="Cocina de madera a medida con isla, mesa de comedor y carpintería de roble."
-            fill
-            priority
-            sizes="100vw"
-          />
+          <Image src="/images/hero.jpg" alt={text.home.heroAlt} fill priority sizes="100vw" />
         </div>
         <Reveal className="hero-copy">
-          <p className="eyebrow">Basque Wood / Cocinas de madera a medida</p>
-          <h1>Desde el corazón del País Vasco</h1>
-          <p className="lede">
-            Diseñamos y fabricamos cocinas contemporáneas. Combinamos carpintería artesanal y
-            diseño funcional para crear espacios pensados para durar y compartir.
-          </p>
+          <p className="eyebrow">{text.home.eyebrow}</p>
+          <h1>{text.home.title}</h1>
+          <p className="lede">{text.home.lede}</p>
           <div className="actions">
-            <Link className="button button-fill" href="/colecciones">
-              Descubrir nuestras colecciones →
+            <Link className="button button-fill" href={withLocale(locale, "/colecciones")}>
+              {text.home.collections}
             </Link>
-            <Link className="button button-line" href="/filosofia">
-              Conocer nuestro taller →
+            <Link className="button button-line" href={withLocale(locale, "/filosofia")}>
+              {text.home.workshop}
             </Link>
           </div>
         </Reveal>
@@ -114,7 +80,7 @@ export default async function HomePage() {
 
       <section className="section" aria-labelledby="colecciones-titulo">
         <p id="colecciones-titulo" className="section-label">
-          Tres familias. Una misma esencia.
+          {text.home.families}
         </p>
         <div className="collection-grid">
           {cards.map(({ collection, models }, index) => (
@@ -122,16 +88,16 @@ export default async function HomePage() {
               <article className="collection-card">
                 <Image
                   src={collection.imageUrl}
-                  alt={photoAlt(collection.imageAlt, `Cocina de la colección ${collection.name}`)}
+                  alt={photoAlt(collection.imageAlt, `${text.shared.collectionKitchen} ${collection.name}`)}
                   width={429}
                   height={300}
                   sizes="(max-width: 1100px) 100vw, 33vw"
                 />
                 <h2>{collection.name}</h2>
                 {models.length ? <p className="collection-models">{models.map((model) => model.name).join(" · ")}</p> : null}
-                <p>{homeLine(collection.slug, collection.summary)}</p>
-                <Link className="button button-card" href={`/colecciones/${collection.slug}`}>
-                  Explorar {collection.name} →
+                <p>{homeLine(collection.slug, collection.summary, locale, collection.summaryEu)}</p>
+                <Link className="button button-card" href={withLocale(locale, `/colecciones/${collection.slug}`)}>
+                  {text.home.explore} {collection.name} →
                 </Link>
               </article>
             </Reveal>
@@ -140,9 +106,17 @@ export default async function HomePage() {
       </section>
 
       <section className="pillars" aria-labelledby="pilares-titulo">
-        <p className="section-label">Los 4 pilares. Una forma de entender la cocina</p>
+        <p className="section-label">{text.home.pillarsLabel}</p>
         <h2 id="pilares-titulo">
-          <em>Raíces</em> que se convierten en <em>diseño</em>.
+          {locale === "eu" ? (
+            <>
+              <em>Sustraiak</em> diseinu bihurtzen dira.
+            </>
+          ) : (
+            <>
+              <em>Raíces</em> que se convierten en <em>diseño</em>.
+            </>
+          )}
         </h2>
         <div className="bento bento-wide">
           {pillars.slice(0, 2).map((pillar, index) => (

@@ -7,27 +7,31 @@ import { getCollection, listFinishes, listModels } from "@/lib/content";
 import { familyLine } from "@/lib/content/public-copy";
 import { presentFinishes } from "@/lib/finishes";
 import { FinishBoard } from "@/components/finish-board";
+import { withLocale } from "@/lib/i18n";
+import { copy } from "@/lib/i18n/copy";
+import { getLocale } from "@/lib/locale";
 import { pageMeta, photoAlt } from "@/lib/site";
 
 type PageProps = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const collection = await getCollection(slug);
+  const [collection, locale] = await Promise.all([getCollection(slug), getLocale()]);
   if (!collection) return { title: "Colección" };
-  return pageMeta(
-    collection.seoTitle?.trim() || `Colección ${collection.name}`,
-    collection.seoDescription?.trim() ||
-      `${familyLine(collection.slug, collection.summary)} Cocinas de madera de la colección ${collection.name}, Basque Wood.`,
-    `/colecciones/${collection.slug}`,
-    collection.imageUrl,
-  );
+  const text = copy(locale);
+  const story = familyLine(collection.slug, collection.summary, locale, collection.summaryEu);
+  const title = (locale === "eu" ? collection.seoTitleEu : collection.seoTitle)?.trim() || `${text.families.collection} ${collection.name}`;
+  const description =
+    (locale === "eu" ? collection.seoDescriptionEu : collection.seoDescription)?.trim() ||
+    `${story} ${collection.name}, Basque Wood.`;
+  return pageMeta(title, description, `/colecciones/${collection.slug}`, collection.imageUrl, locale);
 }
 
 export default async function CollectionPage({ params }: PageProps) {
   const { slug } = await params;
-  const collection = await getCollection(slug);
+  const [collection, locale] = await Promise.all([getCollection(slug), getLocale()]);
   if (!collection) notFound();
+  const text = copy(locale);
   const models = await listModels(collection.slug);
   const extras = collection.finishesEnabled === false ? [] : await listFinishes(collection.slug);
   const finishBoards = (
@@ -50,25 +54,27 @@ export default async function CollectionPage({ params }: PageProps) {
           "@context": "https://schema.org",
           "@type": "BreadcrumbList",
           itemListElement: [
-            { "@type": "ListItem", position: 1, name: "Inicio", item: "/" },
-            { "@type": "ListItem", position: 2, name: "Familias", item: "/colecciones" },
-            { "@type": "ListItem", position: 3, name: collection.name, item: `/colecciones/${collection.slug}` },
+            { "@type": "ListItem", position: 1, name: text.nav.home, item: withLocale(locale, "/") },
+            { "@type": "ListItem", position: 2, name: text.nav.families, item: withLocale(locale, "/colecciones") },
+            { "@type": "ListItem", position: 3, name: collection.name, item: withLocale(locale, `/colecciones/${collection.slug}`) },
           ],
         }}
       />
       <section className="split">
         <div>
-          <Link className="button button-line back" href="/colecciones">
-            Volver a familias →
+          <Link className="button button-line back" href={withLocale(locale, "/colecciones")}>
+            {text.families.back}
           </Link>
-          <p className="eyebrow">Colección / {models.length} modelos</p>
+          <p className="eyebrow">
+            {text.families.collection} / {models.length} {text.families.modelsLabel}
+          </p>
           <h1 className="display">{collection.name}</h1>
-          <p className="lede wide">{familyLine(collection.slug, collection.summary)}</p>
+          <p className="lede wide">{familyLine(collection.slug, collection.summary, locale, collection.summaryEu)}</p>
           <p className="model-names">{models.map((model) => model.name).join(" · ")}</p>
         </div>
         <Image
           src={collection.imageUrl}
-          alt={photoAlt(collection.imageAlt, `Cocina de la colección ${collection.name}`)}
+          alt={photoAlt(collection.imageAlt, `${text.shared.collectionKitchen} ${collection.name}`)}
           width={672}
           height={470}
           className="portrait"
@@ -77,20 +83,22 @@ export default async function CollectionPage({ params }: PageProps) {
       </section>
 
       <section className="section">
-        <p className="section-label">Explorar los modelos</p>
+        <p className="section-label">{text.families.exploreModels}</p>
         <div className="model-grid">
           {models.map((model) => (
             <article key={model.slug} className="model-card">
               <Image
                 src={model.imageUrl}
-                alt={photoAlt(model.imageAlt, `Cocina ${model.name} de la colección ${collection.name}`)}
+                alt={photoAlt(model.imageAlt, `${text.shared.modelKitchen} ${model.name}`)}
                 width={652}
                 height={400}
               />
               <h2>{model.name}</h2>
-              <p>{model.summary}</p>
-              <Link className="button button-card" href={`/colecciones/${collection.slug}/${model.slug}`}>
-                Ver ficha de {model.name} →
+              {model.summary.startsWith("Modelo de la colección") && !(locale === "eu" && model.summaryEu?.trim()) ? null : (
+                <p>{locale === "eu" && model.summaryEu?.trim() ? model.summaryEu : model.summary}</p>
+              )}
+              <Link className="button button-card" href={withLocale(locale, `/colecciones/${collection.slug}/${model.slug}`)}>
+                {text.families.seeSheet} {model.name} →
               </Link>
             </article>
           ))}
@@ -98,8 +106,10 @@ export default async function CollectionPage({ params }: PageProps) {
       </section>
       {finishBoards.length ? (
         <section className="section finish-section">
-          <p className="section-label">Acabados de {collection.name}</p>
-          <h2 className="display mid">Los niveles de cada modelo.</h2>
+          <p className="section-label">
+            {text.families.finishesOf} {collection.name}
+          </p>
+          <h2 className="display mid">{text.families.levels}</h2>
           {finishBoards.map(({ model, options }) => (
             <div key={model.slug} className="finish-model">
               <h3>{model.name}</h3>

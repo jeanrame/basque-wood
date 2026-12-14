@@ -6,6 +6,9 @@ export type Collection = {
   imageAlt?: string;
   seoTitle?: string;
   seoDescription?: string;
+  summaryEu?: string;
+  seoTitleEu?: string;
+  seoDescriptionEu?: string;
   sortOrder: number;
   published?: boolean;
   finishesEnabled?: boolean;
@@ -21,6 +24,10 @@ export type KitchenModel = {
   imageAlt?: string;
   seoTitle?: string;
   seoDescription?: string;
+  summaryEu?: string;
+  headlineEu?: string;
+  seoTitleEu?: string;
+  seoDescriptionEu?: string;
   sortOrder: number;
   published?: boolean;
 };
@@ -48,6 +55,11 @@ export type Project = {
   seoTitle?: string;
   seoDescription?: string;
   location: string | null;
+  titleEu?: string;
+  summaryEu?: string;
+  locationEu?: string;
+  seoTitleEu?: string;
+  seoDescriptionEu?: string;
   sortOrder: number;
   published?: boolean;
 };
@@ -104,8 +116,11 @@ export type Atelier = {
   emailEurope: string;
   emailLatam: string;
   tagline: string;
+  taglineEu?: string;
   seoTitle?: string;
   seoDescription?: string;
+  seoTitleEu?: string;
+  seoDescriptionEu?: string;
   shareImage?: string;
 };
 

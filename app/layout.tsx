@@ -1,10 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import { Archivo, Cormorant_Garamond, PT_Serif } from "next/font/google";
+import { LocaleLang } from "@/components/locale-lang";
 import { SiteChrome } from "@/components/site-chrome";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { getAtelier } from "@/lib/content";
+import { localize } from "@/lib/i18n";
+import { getLocale } from "@/lib/locale";
 import { siteUrl } from "@/lib/site";
 import "./globals.css";
 
@@ -33,9 +36,13 @@ const description =
   "Cocinas de madera a medida desde Ansoáin, Navarra. Carpintería artesanal y diseño contemporáneo de Basque Wood.";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const atelier = await getAtelier().catch(() => null);
-  const title = atelier?.seoTitle?.trim() || "Cocinas de madera a medida en Navarra";
-  const text = atelier?.seoDescription?.trim() || description;
+  const [atelier, locale] = await Promise.all([getAtelier().catch(() => null), getLocale()]);
+  const title =
+    localize(locale, atelier?.seoTitle, atelier?.seoTitleEu) ||
+    (locale === "eu" ? "Neurriko egurrezko sukaldeak Nafarroan" : "Cocinas de madera a medida en Navarra");
+  const text = localize(locale, atelier?.seoDescription, atelier?.seoDescriptionEu) || (locale === "eu"
+    ? "Neurriko egurrezko sukaldeak Ansoainen, Nafarroan. Arotzeria artisaua eta diseinu garaikidea, Basque Wood."
+    : description);
   const image = atelier?.shareImage?.trim() || "/images/hero.jpg";
   return {
     metadataBase: new URL(siteUrl()),
@@ -45,10 +52,13 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     description: text,
     applicationName: "BASQUE WOOD",
-    alternates: { canonical: "/" },
+    alternates: {
+      canonical: locale === "eu" ? "/eu" : "/",
+      languages: { es: "/", eu: "/eu", "x-default": "/" },
+    },
     openGraph: {
       type: "website",
-      locale: "es_ES",
+      locale: locale === "eu" ? "eu_ES" : "es_ES",
       siteName: "BASQUE WOOD",
       title,
       description: text,
@@ -71,12 +81,13 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const jar = await cookies();
+  const [jar, locale] = await Promise.all([cookies(), getLocale()]);
   const catalog = jar.get("bw_distributor")?.value === "granted";
 
   return (
-    <html lang="es" className={`${archivo.variable} ${display.variable} ${serif.variable}`}>
+    <html lang={locale} className={`${archivo.variable} ${display.variable} ${serif.variable}`}>
       <body>
+        <LocaleLang />
         <SiteChrome header={<SiteHeader catalog={catalog} />} footer={<SiteFooter />}>
           {children}
         </SiteChrome>

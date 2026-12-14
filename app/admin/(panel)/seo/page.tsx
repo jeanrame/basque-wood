@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BasqueNote } from "@/components/admin/basque-note";
 import { EditorForm } from "@/components/admin/editor-form";
 import { saveSiteSeoAction } from "@/app/admin/content-actions";
 import { editorSiteSeo } from "@/lib/cms/content";
@@ -21,13 +22,22 @@ export default async function SeoAdminPage() {
         proyecto tiene además su propio título y descripción.
       </p>
       <EditorForm action={saveSiteSeoAction}>
+        <BasqueNote />
         <label className="field">
           <span>Título del sitio</span>
           <input name="seoTitle" maxLength={70} defaultValue={seo.seoTitle} placeholder="Cocinas de madera a medida en Navarra" />
         </label>
         <label className="field">
+          <span>Título del sitio · euskera</span>
+          <input name="seoTitleEu" maxLength={70} defaultValue={seo.seoTitleEu} />
+        </label>
+        <label className="field">
           <span>Descripción</span>
           <textarea name="seoDescription" maxLength={160} rows={3} defaultValue={seo.seoDescription} />
+        </label>
+        <label className="field">
+          <span>Descripción · euskera</span>
+          <textarea name="seoDescriptionEu" maxLength={160} rows={3} defaultValue={seo.seoDescriptionEu} />
         </label>
         <label className="field">
           <span>Imagen al compartir</span>

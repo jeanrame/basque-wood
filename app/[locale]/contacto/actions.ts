@@ -2,6 +2,8 @@
 
 import { visitorRegions, visitorRoles } from "@/lib/contact-options";
 import { createLead } from "@/lib/content";
+import type { Locale } from "@/lib/i18n";
+import { copy } from "@/lib/i18n/copy";
 
 export type LeadState = { ok: true } | { ok: false; error: string } | null;
 
@@ -25,23 +27,25 @@ export async function submitLead(_previous: LeadState, formData: FormData): Prom
   const postalCode = field(formData, "postalCode");
   const message = field(formData, "message");
   const privacy = formData.get("privacy") === "on";
+  const locale: Locale = field(formData, "locale") === "eu" ? "eu" : "es";
+  const text = copy(locale).contact;
 
-  if (firstName.length < 2) return { ok: false, error: "Escribe tu nombre." };
-  if (lastName.length < 2) return { ok: false, error: "Escribe tu apellido." };
-  if (phone.replace(/\D/g, "").length < 6) return { ok: false, error: "Escribe un teléfono válido." };
+  if (firstName.length < 2) return { ok: false, error: text.errName };
+  if (lastName.length < 2) return { ok: false, error: text.errLast };
+  if (phone.replace(/\D/g, "").length < 6) return { ok: false, error: text.errPhone };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return { ok: false, error: "Escribe un correo válido." };
+    return { ok: false, error: text.errEmail };
   }
-  if (company.length < 2) return { ok: false, error: "Escribe el nombre de la empresa." };
-  if (address.length < 5) return { ok: false, error: "Escribe la dirección postal." };
-  if (postalCode.length < 3) return { ok: false, error: "Escribe el código postal." };
-  if (!roles.has(role)) return { ok: false, error: "Elige tu cargo." };
+  if (company.length < 2) return { ok: false, error: text.errCompany };
+  if (address.length < 5) return { ok: false, error: text.errAddress };
+  if (postalCode.length < 3) return { ok: false, error: text.errPostal };
+  if (!roles.has(role)) return { ok: false, error: text.errRole };
   if (role === "Otro" && roleDetail.length < 2) {
-    return { ok: false, error: "Cuéntanos cuál es tu perfil." };
+    return { ok: false, error: text.errRoleDetail };
   }
-  if (!regions.has(region)) return { ok: false, error: "Elige desde dónde nos visitas." };
-  if (message.length < 8) return { ok: false, error: "Cuéntanos un poco más sobre el proyecto." };
-  if (!privacy) return { ok: false, error: "Necesitamos tu consentimiento para guardar la consulta." };
+  if (!regions.has(region)) return { ok: false, error: text.errRegion };
+  if (message.length < 8) return { ok: false, error: text.errMessage };
+  if (!privacy) return { ok: false, error: text.errPrivacy };
 
   const details = [
     `Teléfono: ${phone}`,
