@@ -241,7 +241,7 @@ export async function saveGalleryAction(_state: EditorState, formData: FormData)
   } catch (error) {
     return failure(error);
   }
-  redirect("/admin/archivo?aviso=guardado");
+  redirect("/admin/proyectos?aviso=guardado");
 }
 
 export async function deleteGalleryAction(formData: FormData) {
@@ -251,9 +251,9 @@ export async function deleteGalleryAction(formData: FormData) {
     refresh();
   } catch (error) {
     rethrowNext(error);
-    redirect(`/admin/archivo/${slug}?error=${encodeURIComponent(error instanceof Error ? error.message : "No se pudo eliminar.")}`);
+    redirect(`/admin/proyectos?error=${encodeURIComponent(error instanceof Error ? error.message : "No se pudo eliminar.")}`);
   }
-  redirect("/admin/archivo?aviso=eliminado");
+  redirect("/admin/proyectos?aviso=eliminado");
 }
 
 export async function saveProjectAction(_state: EditorState, formData: FormData): Promise<EditorState> {

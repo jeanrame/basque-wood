@@ -20,7 +20,6 @@ const groups = [
       { href: "/admin/contenido", label: "Contenido" },
       { href: "/admin/colecciones", label: "Colecciones" },
       { href: "/admin/modelos", label: "Modelos" },
-      { href: "/admin/archivo", label: "Archivo" },
       { href: "/admin/proyectos", label: "Proyectos" },
     ],
   },

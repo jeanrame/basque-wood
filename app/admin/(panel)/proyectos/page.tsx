@@ -12,11 +12,16 @@ export default async function ProjectsAdminPage() {
     <>
       <header className="cms-heading">
         <h1>Proyectos</h1>
-        <Link className="button button-fill" href="/admin/proyectos/nueva">
-          Nuevo proyecto
-        </Link>
+        <div className="cms-heading-actions">
+          <a className="button" href="/archivo" target="_blank" rel="noopener noreferrer">
+            Ver página
+          </a>
+          <Link className="button button-fill" href="/admin/proyectos/nueva">
+            Nuevo proyecto
+          </Link>
+        </div>
       </header>
-      <p className="cms-muted">El orden queda guardado para cuando estos proyectos se muestren en el sitio.</p>
+      <p className="cms-muted">Este es el listado de la página Proyectos. El orden de aquí es el de la web.</p>
       <OrderList
         kind="projects"
         emptyLabel="Todavía no hay proyectos."

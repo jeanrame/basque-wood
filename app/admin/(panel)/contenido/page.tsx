@@ -1,15 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { OrderList } from "@/components/admin/order-list";
-import { editorCollections, editorGallery, editorModels, editorProjects } from "@/lib/cms/content";
+import { editorCollections, editorModels, editorProjects } from "@/lib/cms/content";
 
 export const metadata: Metadata = { title: "Contenido" };
 
 export default async function ContentIndexPage() {
-  const [collections, models, gallery, projects] = await Promise.all([
+  const [collections, models, projects] = await Promise.all([
     editorCollections(),
     editorModels(),
-    editorGallery(),
     editorProjects(),
   ]);
   const names = new Map(collections.map((collection) => [collection.slug, collection.name]));
@@ -55,20 +54,6 @@ export default async function ContentIndexPage() {
         />
       </section>
       <section className="cms-order-block">
-        <h2>Archivo</h2>
-        <OrderList
-          kind="gallery"
-          emptyLabel="Todavía no hay piezas."
-          rows={gallery.map((item) => ({
-            id: item.slug,
-            href: `/admin/archivo/${item.slug}`,
-            title: item.title,
-            status: item.published === false ? "Borrador" : "Visible",
-            publicHref: item.published === false ? undefined : "/archivo",
-          }))}
-        />
-      </section>
-      <section className="cms-order-block">
         <h2>Proyectos</h2>
         <OrderList
           kind="projects"
@@ -77,7 +62,9 @@ export default async function ContentIndexPage() {
             id: project.slug,
             href: `/admin/proyectos/${project.slug}`,
             title: project.title,
+            meta: project.location || undefined,
             status: project.published === false ? "Borrador" : "Visible",
+            publicHref: project.published === false ? undefined : "/archivo",
           }))}
         />
       </section>

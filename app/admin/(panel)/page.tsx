@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { editorCollections, editorGallery, editorLeads, editorModels, editorProjects } from "@/lib/cms/content";
+import { editorCollections, editorLeads, editorModels, editorProjects } from "@/lib/cms/content";
 import { requireEditor } from "@/lib/cms/session";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -12,10 +12,9 @@ function displayName(email: string) {
 
 export default async function DashboardPage() {
   const session = await requireEditor();
-  const [collections, models, gallery, projects, leads] = await Promise.all([
+  const [collections, models, projects, leads] = await Promise.all([
     editorCollections(),
     editorModels(),
-    editorGallery(),
     editorProjects(),
     editorLeads(),
   ]);
@@ -23,7 +22,6 @@ export default async function DashboardPage() {
   const drafts = [
     ...collections.filter((item) => item.published === false).map((item) => item.name),
     ...models.filter((item) => item.published === false).map((item) => item.name),
-    ...gallery.filter((item) => item.published === false).map((item) => item.title),
     ...projects.filter((item) => item.published === false).map((item) => item.title),
   ];
 
@@ -33,7 +31,7 @@ export default async function DashboardPage() {
       <p className="cms-kicker">Resumen del sitio</p>
       <p className="cms-muted">
         {session.mode === "supabase"
-          ? "Colecciones, modelos, archivo, leads y fotos se guardan en tu proyecto de Supabase. El catálogo técnico sigue en la base de Hauka."
+          ? "Colecciones, modelos, proyectos, leads y fotos se guardan en tu proyecto de Supabase. El catálogo técnico sigue en la base de Hauka."
           : "Tu proyecto de Supabase ya está enlazado. Hasta que existan las tablas del sitio, los cambios se guardan en este equipo."}
       </p>
       <section className="cms-panel">
@@ -68,8 +66,7 @@ export default async function DashboardPage() {
           <h2>Contenido publicado</h2>
         </header>
         <p>
-          {collections.length} colecciones · {models.length} modelos · {gallery.length} piezas de archivo ·{" "}
-          {projects.length} proyectos
+          {collections.length} colecciones · {models.length} modelos · {projects.length} proyectos
         </p>
       </section>
     </>
