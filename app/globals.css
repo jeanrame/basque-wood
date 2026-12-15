@@ -349,9 +349,9 @@ body:not(:has(.cms)) img {
 
 .mark {
   width: 151px;
-  height: 61px;
+  height: auto;
   object-fit: contain;
-  object-position: left bottom;
+  object-position: left center;
 }
 
 .wordmark { width: 300px; height: auto; }

@@ -44,7 +44,7 @@ export function SiteFooterView({
   return (
     <footer className="site-footer">
       <div className="footer-brand">
-        <Image src="/images/mark.png" alt="Símbolo de Basque Wood" width={151} height={61} className="mark" />
+        <Image src="/images/mark.png" alt="Símbolo de Basque Wood" width={400} height={239} className="mark" />
         <Link href={withLocale(locale, "/")} aria-label="Basque Wood">
           <Image src="/images/wordmark.svg" alt="Basque Wood" width={300} height={31} className="wordmark" />
         </Link>

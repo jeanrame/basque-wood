@@ -60,7 +60,7 @@ export default async function PhilosophyPage() {
         ))}
       </section>
       <div className="mark-band">
-        <Image src="/images/sheep-pair.jpg" alt={text.philosophy.sheepAlt} width={310} height={132} />
+        <Image src="/images/sheep-mark.png" alt={text.philosophy.sheepAlt} width={800} height={339} />
       </div>
 
       <section className="section">
@@ -89,7 +89,7 @@ export default async function PhilosophyPage() {
         <Link className="button button-dark" href={withLocale(locale, "/contacto")}>
           {text.shared.talkProject}
         </Link>
-        <Image src="/images/sheep-pair.jpg" alt="" width={310} height={132} className="closing-mark" aria-hidden="true" />
+        <Image src="/images/sheep-mark.png" alt="" width={800} height={339} className="closing-mark" aria-hidden="true" />
       </section>
     </main>
   );
