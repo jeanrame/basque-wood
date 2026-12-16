@@ -1,18 +1,23 @@
 import type { MetadataRoute } from "next";
-import { listCollections, listModels, projectsEnabled } from "@/lib/content";
+import { listCollections, listModels, philosophyEnabled, projectsEnabled } from "@/lib/content";
 import { withLocale } from "@/lib/i18n";
 import { siteUrl } from "@/lib/site";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [collections, models, enabled] = await Promise.all([
+  const [collections, models, projects, philosophy] = await Promise.all([
     listCollections(),
     listModels(),
     projectsEnabled().catch(() => false),
+    philosophyEnabled().catch(() => true),
   ]);
   const now = new Date();
-  const pages = enabled
-    ? ["", "/filosofia", "/colecciones", "/archivo", "/contacto"]
-    : ["", "/filosofia", "/colecciones", "/contacto"];
+  const pages = [
+    "",
+    ...(philosophy ? ["/filosofia"] : []),
+    "/colecciones",
+    ...(projects ? ["/archivo"] : []),
+    "/contacto",
+  ];
 
   const paths = [
     ...pages,

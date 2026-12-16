@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { JsonLd } from "@/components/json-ld";
 import { Reveal } from "@/components/reveal";
-import { getAtelier, listCollections, listModels } from "@/lib/content";
+import { getAtelier, listCollections, listModels, philosophyEnabled } from "@/lib/content";
 import { homeLine } from "@/lib/content/public-copy";
 import { localize, withLocale } from "@/lib/i18n";
 import { copy } from "@/lib/i18n/copy";
@@ -10,7 +10,12 @@ import { getLocale } from "@/lib/locale";
 import { photoAlt, siteUrl } from "@/lib/site";
 
 export default async function HomePage() {
-  const [collections, atelier, locale] = await Promise.all([listCollections(), getAtelier(), getLocale()]);
+  const [collections, atelier, locale, philosophy] = await Promise.all([
+    listCollections(),
+    getAtelier(),
+    getLocale(),
+    philosophyEnabled().catch(() => true),
+  ]);
   const text = copy(locale);
   const pillars = [
     { number: "01", title: "Basque", text: text.home.pillar1, image: "/images/pillar-basque.jpg", alt: text.home.pillar1, className: "pillar pillar-basque" },
@@ -71,9 +76,11 @@ export default async function HomePage() {
             <Link className="button button-fill" href={withLocale(locale, "/colecciones")}>
               {text.home.collections}
             </Link>
-            <Link className="button button-line" href={withLocale(locale, "/filosofia")}>
-              {text.home.workshop}
-            </Link>
+            {philosophy ? (
+              <Link className="button button-line" href={withLocale(locale, "/filosofia")}>
+                {text.home.workshop}
+              </Link>
+            ) : null}
           </div>
         </Reveal>
       </section>

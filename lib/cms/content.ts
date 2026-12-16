@@ -1,5 +1,6 @@
 import "server-only";
 import { readLocalLeads, readLocalStore, updateLocalLeadStatus, writeLocalStore } from "@/lib/content/local-store";
+import { defaultPhilosophy, mergePhilosophy, type PhilosophyPage } from "@/lib/content/philosophy";
 import type {
   Atelier,
   Collection,
@@ -58,6 +59,14 @@ function missingCollectionColumn(message: string) {
   const text = message.toLowerCase();
   return (
     text.includes("collection_slugs") &&
+    (text.includes("column") || text.includes("schema cache") || text.includes("could not find") || text.includes("does not exist"))
+  );
+}
+
+function missingPhilosophyColumn(message: string) {
+  const text = message.toLowerCase();
+  return (
+    (text.includes("philosophy_enabled") || text.includes("philosophy")) &&
     (text.includes("column") || text.includes("schema cache") || text.includes("could not find") || text.includes("does not exist"))
   );
 }
@@ -124,13 +133,13 @@ async function upsertContent(
     if (!error) {
       if (droppedEu && filledEu(row)) throw new Error(euMigration);
       if (droppedFinish && row.finishes_enabled === false) {
-        throw new Error("La colección se guardó. Para ocultar los acabados, ejecuta supabase/migrations/0007_finishes.sql en Supabase.");
+        throw new Error("La familia se guardó. Para ocultar los acabados, ejecuta supabase/migrations/0007_finishes.sql en Supabase.");
       }
       if (droppedSeo && (String(row.seo_title ?? "").trim() || String(row.seo_description ?? "").trim())) {
         throw new Error("El contenido se guardó. Para el título SEO, ejecuta supabase/migrations/0006_seo.sql.");
       }
       if (droppedCollections && Array.isArray(row.collection_slugs) && row.collection_slugs.length > 0) {
-        throw new Error("El proyecto se guardó. Para las colecciones, ejecuta supabase/migrations/0009_projects_section.sql en Supabase.");
+        throw new Error("El proyecto se guardó. Para las familias, ejecuta supabase/migrations/0009_projects_section.sql en Supabase.");
       }
       return;
     }
@@ -180,6 +189,9 @@ function humanize(message: string) {
   if (missingCollectionColumn(message) || missingProjectsFlag(message)) {
     return "Falta el ajuste de Proyectos. Ejecuta supabase/migrations/0009_projects_section.sql en Supabase.";
   }
+  if (missingPhilosophyColumn(message)) {
+    return "Para editar Filosofía, ejecuta supabase/migrations/0010_philosophy.sql en Supabase.";
+  }
   return `No se pudo guardar. ${message}`;
 }
 
@@ -211,7 +223,7 @@ export async function editorCollections() {
     sort_order: number;
     published: boolean;
   }> | null = null;
-  let lastError = "No se pudo leer las colecciones.";
+  let lastError = "No se pudo leer las familias.";
   for (const selection of selections) {
     const result = await db.from("bw_collections").select(selection).order("sort_order");
     if (!result.error) {
@@ -485,7 +497,7 @@ export async function deleteCollection(slug: string) {
   const models = await editorModels();
   const used = models.filter((model) => model.collectionSlug === slug);
   if (used.length > 0) {
-    throw new Error(`Hay modelos en esta colección: ${used.map((model) => model.name).join(", ")}.`);
+    throw new Error(`Hay modelos en esta familia: ${used.map((model) => model.name).join(", ")}.`);
   }
   const db = await editorDb();
   if (!db) {
@@ -576,6 +588,59 @@ export async function saveProject(record: Project) {
     sort_order: record.sortOrder,
     published: record.published !== false,
   });
+}
+
+const philosophyMigration = "Para editar Filosofía, ejecuta supabase/migrations/0010_philosophy.sql en Supabase.";
+
+export async function editorPhilosophy() {
+  const db = await editorDb();
+  if (!db) {
+    const store = await readLocalStore();
+    return {
+      enabled: store.philosophyEnabled !== false,
+      page: mergePhilosophy(store.philosophy),
+      pendingMigration: false,
+    };
+  }
+  const { data, error } = await db.from("bw_atelier").select("philosophy_enabled, philosophy").eq("id", 1).maybeSingle();
+  if (error) {
+    if (missingPhilosophyColumn(error.message)) {
+      return { enabled: true, page: defaultPhilosophy(), pendingMigration: true };
+    }
+    throw new Error(humanize(error.message));
+  }
+  const row = data as { philosophy_enabled?: boolean | null; philosophy?: unknown } | null;
+  return {
+    enabled: row?.philosophy_enabled !== false,
+    page: mergePhilosophy(row?.philosophy),
+    pendingMigration: false,
+  };
+}
+
+export async function savePhilosophySection(enabled: boolean) {
+  await requireWriter();
+  const db = await editorDb();
+  if (!db) {
+    const store = await readLocalStore();
+    store.philosophyEnabled = enabled;
+    await writeLocalStore(store);
+    return;
+  }
+  const { error } = await db.from("bw_atelier").update({ philosophy_enabled: enabled }).eq("id", 1);
+  if (error) throw new Error(missingPhilosophyColumn(error.message) ? philosophyMigration : humanize(error.message));
+}
+
+export async function savePhilosophy(page: PhilosophyPage) {
+  await requireWriter();
+  const db = await editorDb();
+  if (!db) {
+    const store = await readLocalStore();
+    store.philosophy = page;
+    await writeLocalStore(store);
+    return;
+  }
+  const { error } = await db.from("bw_atelier").update({ philosophy: page }).eq("id", 1);
+  if (error) throw new Error(missingPhilosophyColumn(error.message) ? philosophyMigration : humanize(error.message));
 }
 
 export async function saveProjectsSection(enabled: boolean) {

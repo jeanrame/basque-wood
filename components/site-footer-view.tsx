@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { localize, localeFromPath, withLocale } from "@/lib/i18n";
 import { copy } from "@/lib/i18n/copy";
-import { navigation } from "@/lib/navigation";
+import { publicNavigation } from "@/lib/navigation";
 
 const mailSubject = "Consulta%20BASQUE%20WOOD";
 
@@ -28,6 +28,7 @@ export function SiteFooterView({
   emailEurope,
   emailLatam,
   projects = false,
+  philosophy = true,
 }: {
   tagline: string;
   taglineEu: string;
@@ -39,6 +40,7 @@ export function SiteFooterView({
   emailEurope: string;
   emailLatam: string;
   projects?: boolean;
+  philosophy?: boolean;
 }) {
   const { locale } = localeFromPath(usePathname());
   const text = copy(locale);
@@ -55,7 +57,7 @@ export function SiteFooterView({
       <div>
         <p className="footer-label">{text.footer.explore}</p>
         <div className="footer-links">
-          {navigation.filter((item) => projects || item.href !== "/archivo").map((item) => (
+          {publicNavigation({ projects, philosophy }).map((item) => (
             <Link key={item.href} href={withLocale(locale, item.href)}>
               {text.nav[navKey[item.href]]}
             </Link>

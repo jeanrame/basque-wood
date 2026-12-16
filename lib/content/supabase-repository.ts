@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { defaultPhilosophy, mergePhilosophy } from "@/lib/content/philosophy";
 import type {
   Atelier,
   Collection,
@@ -334,6 +335,16 @@ export function createSupabaseRepository(url: string, anonKey: string): ContentR
       const { data, error } = await db.from("bw_atelier").select("projects_enabled").eq("id", 1).maybeSingle();
       if (error || !data) return false;
       return (data as { projects_enabled?: boolean | null }).projects_enabled === true;
+    },
+    async philosophyEnabled() {
+      const { data, error } = await db.from("bw_atelier").select("philosophy_enabled").eq("id", 1).maybeSingle();
+      if (error || !data) return true;
+      return (data as { philosophy_enabled?: boolean | null }).philosophy_enabled !== false;
+    },
+    async getPhilosophy() {
+      const { data, error } = await db.from("bw_atelier").select("philosophy").eq("id", 1).maybeSingle();
+      if (error || !data) return defaultPhilosophy();
+      return mergePhilosophy((data as { philosophy?: unknown }).philosophy);
     },
     async listGallery() {
       const columns = "slug, title, image_url, image_alt, collection_slug, sort_order";

@@ -18,7 +18,7 @@ export default async function SeoAdminPage() {
         </a>
       </header>
       <p className="cms-muted">
-        Cómo se presenta el sitio en Google y cuando alguien comparte el enlace. Cada colección, modelo, pieza y
+        Cómo se presenta el sitio en Google y cuando alguien comparte el enlace. Cada familia, modelo, pieza y
         proyecto tiene además su propio título y descripción.
       </p>
       <EditorForm action={saveSiteSeoAction}>

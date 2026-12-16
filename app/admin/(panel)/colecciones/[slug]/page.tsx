@@ -7,13 +7,14 @@ import { EditorForm } from "@/components/admin/editor-form";
 import { FinishControls } from "@/components/admin/finish-controls";
 import { ImageFields } from "@/components/admin/image-fields";
 import { SeoFields } from "@/components/admin/seo-fields";
+import { SwitchField } from "@/components/admin/switch-field";
 import { saveCollectionAction, saveFinishAction } from "@/app/admin/content-actions";
 import { editorCollections, editorFinishes, editorModels } from "@/lib/cms/content";
 import { finishTypes } from "@/lib/finishes";
 
 type PageProps = { params: Promise<{ slug: string }>; searchParams: Promise<{ error?: string }> };
 
-export const metadata: Metadata = { title: "Colección" };
+export const metadata: Metadata = { title: "Familia" };
 
 export default async function EditCollectionPage({ params, searchParams }: PageProps) {
   const { slug } = await params;
@@ -28,10 +29,10 @@ export default async function EditCollectionPage({ params, searchParams }: PageP
   return (
     <>
       <Link className="cms-back" href="/admin/colecciones">
-        Volver a colecciones
+        Volver a familias
       </Link>
       <header className="cms-heading">
-        <h1>{current ? current.name : "Nueva colección"}</h1>
+        <h1>{current ? current.name : "Nueva familia"}</h1>
         {current && current.published !== false ? (
           <a className="button" href={`/colecciones/${current.slug}`} target="_blank" rel="noopener noreferrer">
             Ver en el sitio
@@ -62,17 +63,11 @@ export default async function EditCollectionPage({ params, searchParams }: PageP
           titleEu={current?.seoTitleEu}
           descriptionEu={current?.seoDescriptionEu}
         />
-        <label className="field cms-check">
-          <input type="checkbox" name="finishesEnabled" defaultChecked={current?.finishesEnabled !== false} />
-          <span>Mostrar acabados</span>
-        </label>
+        <SwitchField name="finishesEnabled" label="Mostrar acabados" defaultChecked={current?.finishesEnabled !== false} />
         <p className="cms-muted">
           Si lo quitas, esta familia y sus modelos dejan de mostrar acabados. Al marcarlo vuelven los del catálogo de Hauka y los que añadas aquí.
         </p>
-        <label className="field cms-check">
-          <input type="checkbox" name="published" defaultChecked={current?.published !== false} />
-          <span>Visible en la web</span>
-        </label>
+        <SwitchField name="published" label="Visible en la web" defaultChecked={current?.published !== false} />
       </EditorForm>
       {current ? <DeleteButton kind="collection" slug={current.slug} /> : null}
       {current ? (
@@ -166,13 +161,10 @@ export default async function EditCollectionPage({ params, searchParams }: PageP
                     <span>O sube un archivo</span>
                     <input name="image" type="file" accept="image/jpeg,image/png,image/webp,image/avif" />
                   </label>
-                  <label className="field cms-check">
-                    <input type="checkbox" name="published" defaultChecked />
-                    <span>Visible en la web</span>
-                  </label>
+                  <SwitchField name="published" label="Visible en la web" defaultChecked />
                 </EditorForm>
               ) : (
-                <p className="cms-muted">Crea primero un modelo de esta colección para poder añadir acabados.</p>
+                <p className="cms-muted">Crea primero un modelo de esta familia para poder añadir acabados.</p>
               )}
             </>
           ) : (
@@ -183,7 +175,7 @@ export default async function EditCollectionPage({ params, searchParams }: PageP
           )}
         </section>
       ) : (
-        <p className="cms-muted">Guarda la colección y después podrás añadir acabados.</p>
+        <p className="cms-muted">Guarda la familia y después podrás añadir acabados.</p>
       )}
     </>
   );

@@ -31,7 +31,7 @@ export default async function DashboardPage() {
       <p className="cms-kicker">Resumen del sitio</p>
       <p className="cms-muted">
         {session.mode === "supabase"
-          ? "Colecciones, modelos, proyectos, leads y fotos se guardan en tu proyecto de Supabase. El catálogo técnico sigue en la base de Hauka."
+          ? "Familias, modelos, proyectos, leads y fotos se guardan en tu proyecto de Supabase. El catálogo técnico sigue en la base de Hauka."
           : "Tu proyecto de Supabase ya está enlazado. Hasta que existan las tablas del sitio, los cambios se guardan en este equipo."}
       </p>
       <section className="cms-panel">
@@ -66,7 +66,7 @@ export default async function DashboardPage() {
           <h2>Contenido publicado</h2>
         </header>
         <p>
-          {collections.length} colecciones · {models.length} modelos · {projects.length} proyectos
+          {collections.length} familias · {models.length} modelos · {projects.length} proyectos
         </p>
       </section>
     </>

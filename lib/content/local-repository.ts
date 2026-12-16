@@ -1,5 +1,6 @@
 import { appendFile, mkdir } from "node:fs/promises";
 import path from "node:path";
+import { mergePhilosophy } from "@/lib/content/philosophy";
 import { readLocalStore } from "@/lib/content/local-store";
 import type { ContentRepository, LeadInput } from "@/lib/content/types";
 
@@ -43,6 +44,14 @@ export function createLocalRepository(): ContentRepository {
     async projectsEnabled() {
       const store = await readLocalStore();
       return store.atelier.projectsEnabled === true;
+    },
+    async philosophyEnabled() {
+      const store = await readLocalStore();
+      return store.philosophyEnabled !== false;
+    },
+    async getPhilosophy() {
+      const store = await readLocalStore();
+      return mergePhilosophy(store.philosophy);
     },
     async listFinishes(collectionSlug: string) {
       const store = await readLocalStore();

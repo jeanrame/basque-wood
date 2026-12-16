@@ -1,31 +1,40 @@
 import Image from "next/image";
 import Link from "next/link";
-import { withLocale } from "@/lib/i18n";
+import { notFound } from "next/navigation";
+import { getPhilosophy, philosophyEnabled } from "@/lib/content";
+import { localize, withLocale } from "@/lib/i18n";
 import { copy } from "@/lib/i18n/copy";
 import { getLocale } from "@/lib/locale";
 import { pageMeta } from "@/lib/site";
 
 export async function generateMetadata() {
-  const locale = await getLocale();
+  const [locale, page] = await Promise.all([getLocale(), getPhilosophy()]);
   const text = copy(locale);
-  return pageMeta(text.philosophy.title, text.philosophy.description, "/filosofia", "/images/philosophy-wood.jpg", locale);
+  return pageMeta(
+    localize(locale, page.seoTitle, page.seoTitleEu) || text.philosophy.title,
+    localize(locale, page.seoDescription, page.seoDescriptionEu) || text.philosophy.description,
+    "/filosofia",
+    page.heroImageUrl,
+    locale,
+  );
 }
 
 export default async function PhilosophyPage() {
-  const locale = await getLocale();
+  const [locale, enabled, page] = await Promise.all([getLocale(), philosophyEnabled(), getPhilosophy()]);
+  if (!enabled) notFound();
   const text = copy(locale);
-  const principles = [
-    { number: "01", title: text.philosophy.p1title, text: text.philosophy.p1 },
-    { number: "02", title: text.philosophy.p2title, text: text.philosophy.p2 },
-    { number: "03", title: text.philosophy.p3title, text: text.philosophy.p3 },
-  ];
-  const materials = [
-    { number: "01", name: text.philosophy.m1, text: text.philosophy.m1text, image: "/images/material-wood.jpg" },
-    { number: "02", name: text.philosophy.m2, text: text.philosophy.m2text, image: "/images/material-lacquer.jpg" },
-    { number: "03", name: text.philosophy.m3, text: text.philosophy.m3text, image: "/images/material-reclaimed.jpg" },
-    { number: "04", name: text.philosophy.m4, text: text.philosophy.m4text, image: "/images/material-brass.jpg" },
-    { number: "05", name: text.philosophy.m5, text: text.philosophy.m5text, image: "/images/material-aluminium.jpg" },
-  ];
+  const say = (spanish: string, basque: string) => localize(locale, spanish, basque);
+  const principles = page.principles.map((item, index) => ({
+    number: `0${index + 1}`,
+    title: say(item.title, item.titleEu),
+    text: say(item.text, item.textEu),
+  }));
+  const materials = page.materials.map((item, index) => ({
+    number: `0${index + 1}`,
+    name: say(item.name, item.nameEu),
+    text: say(item.text, item.textEu),
+    image: item.imageUrl,
+  }));
 
   return (
     <main>
@@ -33,16 +42,16 @@ export default async function PhilosophyPage() {
         <div>
           <p className="eyebrow">{text.philosophy.eyebrow}</p>
           <h1 className="display">
-            {text.philosophy.line1}
+            {say(page.line1, page.line1Eu)}
             <br />
-            {text.philosophy.line2}
+            {say(page.line2, page.line2Eu)}
           </h1>
-          <p className="lede wide">{text.philosophy.lede}</p>
-          <p className="body-copy">{text.philosophy.body}</p>
+          <p className="lede wide">{say(page.lede, page.ledeEu)}</p>
+          <p className="body-copy">{say(page.body, page.bodyEu)}</p>
         </div>
         <Image
-          src="/images/philosophy-wood.jpg"
-          alt={text.philosophy.woodAlt}
+          src={page.heroImageUrl}
+          alt={say(page.heroImageAlt, page.heroImageAltEu)}
           width={495}
           height={600}
           className="portrait"
@@ -64,9 +73,9 @@ export default async function PhilosophyPage() {
       </div>
 
       <section className="section">
-        <p className="section-label">{text.philosophy.matter}</p>
-        <h2 className="display mid">{text.philosophy.textures}</h2>
-        <p className="lede wide">{text.philosophy.materialsLede}</p>
+        <p className="section-label">{say(page.matter, page.matterEu)}</p>
+        <h2 className="display mid">{say(page.textures, page.texturesEu)}</h2>
+        <p className="lede wide">{say(page.materialsLede, page.materialsLedeEu)}</p>
         <div className="materials">
           {materials.map((material) => (
             <article key={material.number} className="material">
@@ -81,7 +90,7 @@ export default async function PhilosophyPage() {
             </article>
           ))}
         </div>
-        <p className="caption">{text.philosophy.caption}</p>
+        <p className="caption">{say(page.caption, page.captionEu)}</p>
       </section>
 
       <section className="closing">

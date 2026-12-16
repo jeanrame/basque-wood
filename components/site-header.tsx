@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { localeFromPath, withLocale } from "@/lib/i18n";
 import { copy } from "@/lib/i18n/copy";
-import { isCurrentPath, navigation } from "@/lib/navigation";
+import { isCurrentPath, publicNavigation } from "@/lib/navigation";
 
 const navKey = {
   "/": "home",
@@ -16,12 +16,20 @@ const navKey = {
   "/contacto": "contact",
 } as const;
 
-export function SiteHeader({ catalog = false, projects = false }: { catalog?: boolean; projects?: boolean }) {
+export function SiteHeader({
+  catalog = false,
+  projects = false,
+  philosophy = true,
+}: {
+  catalog?: boolean;
+  projects?: boolean;
+  philosophy?: boolean;
+}) {
   const pathname = usePathname();
   const { locale, path } = localeFromPath(pathname);
   const text = copy(locale);
   const [open, setOpen] = useState(false);
-  const links = navigation.filter((item) => projects || item.href !== "/archivo");
+  const links = publicNavigation({ projects, philosophy });
   const items =
     catalog && path.startsWith("/catalogo")
       ? [...links, { href: "/catalogo", label: text.nav.catalog }]

@@ -20,6 +20,8 @@ import {
   replaceModelImages,
   saveModel,
   saveProject,
+  savePhilosophy,
+  savePhilosophySection,
   saveProjectsSection,
   saveSiteSeo,
   setFinishPublished,
@@ -30,6 +32,7 @@ import {
 import type { LeadStatus } from "@/lib/content/types";
 import { saveUploadedImage, saveUploadedImages } from "@/lib/cms/upload";
 import { slugify } from "@/lib/cms/slug";
+import { defaultPhilosophy, type PhilosophyPage } from "@/lib/content/philosophy";
 import type { Atelier } from "@/lib/content/types";
 import { finishTypes } from "@/lib/finishes";
 
@@ -75,6 +78,75 @@ async function chosenCollections(formData: FormData) {
     .getAll("collectionSlugs")
     .map((value) => String(value))
     .filter((slug, index, all) => allowed.has(slug) && all.indexOf(slug) === index);
+}
+
+export async function savePhilosophySectionAction(formData: FormData) {
+  try {
+    await savePhilosophySection(formData.get("philosophyEnabled") === "on");
+    refresh();
+  } catch (error) {
+    rethrowNext(error);
+    const message = error instanceof Error ? error.message : "No se pudo guardar.";
+    redirect(`/admin/filosofia?error=${encodeURIComponent(message)}`);
+  }
+  redirect("/admin/filosofia?aviso=guardado");
+}
+
+async function philosophyImage(formData: FormData, fileKey: string, urlKey: string, fallback: string) {
+  return (await saveUploadedImage(formData.get(fileKey), "philosophy")) || text(formData, urlKey) || fallback;
+}
+
+export async function savePhilosophyAction(_state: EditorState, formData: FormData): Promise<EditorState> {
+  const base = defaultPhilosophy();
+  try {
+    const page: PhilosophyPage = {
+      line1: text(formData, "line1"),
+      line1Eu: text(formData, "line1Eu"),
+      line2: text(formData, "line2"),
+      line2Eu: text(formData, "line2Eu"),
+      lede: text(formData, "lede"),
+      ledeEu: text(formData, "ledeEu"),
+      body: text(formData, "body"),
+      bodyEu: text(formData, "bodyEu"),
+      heroImageUrl: await philosophyImage(formData, "heroImage", "heroImageUrl", base.heroImageUrl),
+      heroImageAlt: text(formData, "heroImageAlt"),
+      heroImageAltEu: text(formData, "heroImageAltEu"),
+      principles: base.principles.map((_, index) => ({
+        title: text(formData, `p${index}title`),
+        titleEu: text(formData, `p${index}titleEu`),
+        text: text(formData, `p${index}text`),
+        textEu: text(formData, `p${index}textEu`),
+      })),
+      matter: text(formData, "matter"),
+      matterEu: text(formData, "matterEu"),
+      textures: text(formData, "textures"),
+      texturesEu: text(formData, "texturesEu"),
+      materialsLede: text(formData, "materialsLede"),
+      materialsLedeEu: text(formData, "materialsLedeEu"),
+      materials: base.materials.map((item, index) => ({
+        name: text(formData, `m${index}name`),
+        nameEu: text(formData, `m${index}nameEu`),
+        text: text(formData, `m${index}text`),
+        textEu: text(formData, `m${index}textEu`),
+        imageUrl: text(formData, `m${index}imageUrl`) || item.imageUrl,
+      })),
+      caption: text(formData, "caption"),
+      captionEu: text(formData, "captionEu"),
+      seoTitle: text(formData, "seoTitle").slice(0, 70),
+      seoTitleEu: text(formData, "seoTitleEu").slice(0, 70),
+      seoDescription: text(formData, "seoDescription").slice(0, 160),
+      seoDescriptionEu: text(formData, "seoDescriptionEu").slice(0, 160),
+    };
+    for (let index = 0; index < page.materials.length; index += 1) {
+      const uploaded = await saveUploadedImage(formData.get(`m${index}image`), "philosophy");
+      if (uploaded) page.materials[index].imageUrl = uploaded;
+    }
+    await savePhilosophy(page);
+    refresh();
+  } catch (error) {
+    return failure(error);
+  }
+  redirect("/admin/filosofia?aviso=guardado");
 }
 
 export async function saveProjectsSectionAction(formData: FormData) {
@@ -127,7 +199,7 @@ export async function saveCollectionAction(_state: EditorState, formData: FormDa
 
   try {
     if (!existing && (await editorCollections()).some((item) => item.slug === slug)) {
-      return { ok: false, error: "Ya existe una colección con ese nombre." };
+      return { ok: false, error: "Ya existe una familia con ese nombre." };
     }
     await saveCollection({
       slug,
@@ -163,7 +235,7 @@ export async function saveModelAction(_state: EditorState, formData: FormData): 
   const name = text(formData, "name");
   const collectionSlug = text(formData, "collectionSlug");
   if (!name || !collectionSlug || (!hasFile(formData) && !text(formData, "imageUrl"))) {
-    return { ok: false, error: "Nombre, colección e imagen son obligatorios." };
+    return { ok: false, error: "Nombre, familia e imagen son obligatorios." };
   }
   const existing = text(formData, "slug");
   const slug = existing || slugify(name);
@@ -406,7 +478,7 @@ export async function saveFinishAction(_state: EditorState, formData: FormData):
   const grosor = text(formData, "grosor");
   const models = (await editorModels()).filter((model) => model.collectionSlug === collectionSlug);
   if (!collectionSlug || !models.some((model) => model.slug === modelSlug)) {
-    return { ok: false, error: "Elige un modelo de esta colección." };
+    return { ok: false, error: "Elige un modelo de esta familia." };
   }
   if (!finishTypes.includes(tipo as (typeof finishTypes)[number])) {
     return { ok: false, error: "Elige el tipo: laminados, lacas, rechapados o vitrinas." };

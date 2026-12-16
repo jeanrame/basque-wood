@@ -6,6 +6,7 @@ import { DeleteButton } from "@/components/admin/delete-button";
 import { EditorForm } from "@/components/admin/editor-form";
 import { ImageFields } from "@/components/admin/image-fields";
 import { SeoFields } from "@/components/admin/seo-fields";
+import { SwitchField } from "@/components/admin/switch-field";
 import { saveProjectAction } from "@/app/admin/content-actions";
 import { editorCollections, editorProjects } from "@/lib/cms/content";
 
@@ -57,8 +58,8 @@ export default async function EditProjectPage({ params, searchParams }: PageProp
           <input name="locationEu" defaultValue={current?.locationEu ?? ""} />
         </label>
         <fieldset className="cms-choices">
-          <legend>Colecciones</legend>
-          <p>Marca las colecciones que incluye este proyecto. Puedes marcar más de una.</p>
+          <legend>Familias</legend>
+          <p>Marca las familias que incluye este proyecto. Puedes marcar más de una.</p>
           {collections.map((collection) => (
             <label className="field cms-check" key={collection.slug}>
               <input
@@ -79,10 +80,7 @@ export default async function EditProjectPage({ params, searchParams }: PageProp
           titleEu={current?.seoTitleEu}
           descriptionEu={current?.seoDescriptionEu}
         />
-        <label className="field cms-check">
-          <input type="checkbox" name="published" defaultChecked={current?.published !== false} />
-          <span>Visible en la web</span>
-        </label>
+        <SwitchField name="published" label="Visible en la web" defaultChecked={current?.published !== false} />
       </EditorForm>
       {current ? <DeleteButton kind="project" slug={current.slug} /> : null}
     </>

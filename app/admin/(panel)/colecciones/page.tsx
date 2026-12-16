@@ -3,7 +3,7 @@ import Link from "next/link";
 import { OrderList } from "@/components/admin/order-list";
 import { editorCollections } from "@/lib/cms/content";
 
-export const metadata: Metadata = { title: "Colecciones" };
+export const metadata: Metadata = { title: "Familias" };
 
 export default async function CollectionsAdminPage() {
   const collections = await editorCollections();
@@ -11,20 +11,20 @@ export default async function CollectionsAdminPage() {
   return (
     <>
       <header className="cms-heading">
-        <h1>Colecciones</h1>
+        <h1>Familias</h1>
         <div className="cms-heading-actions">
           <a className="button" href="/colecciones" target="_blank" rel="noopener noreferrer">
             Ver página
           </a>
           <Link className="button button-fill" href="/admin/colecciones/nueva">
-            Nueva colección
+            Nueva familia
           </Link>
         </div>
       </header>
       <p className="cms-muted">Este mismo orden es el de la portada. Lo de arriba se ve primero.</p>
       <OrderList
         kind="collections"
-        emptyLabel="Todavía no hay colecciones."
+        emptyLabel="Todavía no hay familias."
         rows={collections.map((collection) => ({
           id: collection.slug,
           href: `/admin/colecciones/${collection.slug}`,

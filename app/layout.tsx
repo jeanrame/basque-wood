@@ -5,7 +5,7 @@ import { LocaleLang } from "@/components/locale-lang";
 import { SiteChrome } from "@/components/site-chrome";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { getAtelier, projectsEnabled } from "@/lib/content";
+import { getAtelier, philosophyEnabled, projectsEnabled } from "@/lib/content";
 import { localize } from "@/lib/i18n";
 import { getLocale } from "@/lib/locale";
 import { siteUrl } from "@/lib/site";
@@ -81,10 +81,11 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const [jar, locale, projects] = await Promise.all([
+  const [jar, locale, projects, philosophy] = await Promise.all([
     cookies(),
     getLocale(),
     projectsEnabled().catch(() => false),
+    philosophyEnabled().catch(() => true),
   ]);
   const catalog = jar.get("bw_distributor")?.value === "granted";
 
@@ -92,7 +93,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     <html lang={locale} className={`${archivo.variable} ${display.variable} ${serif.variable}`}>
       <body>
         <LocaleLang />
-        <SiteChrome header={<SiteHeader catalog={catalog} projects={projects} />} footer={<SiteFooter projects={projects} />}>
+        <SiteChrome header={<SiteHeader catalog={catalog} projects={projects} philosophy={philosophy} />} footer={<SiteFooter projects={projects} philosophy={philosophy} />}>
           {children}
         </SiteChrome>
       </body>

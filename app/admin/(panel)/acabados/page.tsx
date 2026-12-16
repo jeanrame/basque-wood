@@ -13,7 +13,7 @@ export default async function FinishesPage() {
         <h1>Acabados</h1>
       </header>
       <p className="cms-muted">
-        Cada familia puede mostrar u ocultar los acabados. Los del catálogo de Hauka salen solos. Las referencias nuevas se añaden dentro de la colección, con tipo, nivel, código, muestra, medida e imagen.
+        Cada familia puede mostrar u ocultar los acabados. Los del catálogo de Hauka salen solos. Las referencias nuevas se añaden dentro de la familia, con tipo, nivel, código, muestra, medida e imagen.
       </p>
       <ul className="cms-list">
         {collections.map((collection) => (

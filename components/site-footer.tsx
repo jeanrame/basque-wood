@@ -1,10 +1,11 @@
 import { SiteFooterView } from "@/components/site-footer-view";
-import { getAtelier, projectsEnabled } from "@/lib/content";
+import { getAtelier, philosophyEnabled, projectsEnabled } from "@/lib/content";
 
-export async function SiteFooter({ projects }: { projects?: boolean }) {
-  const [atelier, enabled] = await Promise.all([
+export async function SiteFooter({ projects, philosophy }: { projects?: boolean; philosophy?: boolean }) {
+  const [atelier, enabled, philosophyOn] = await Promise.all([
     getAtelier(),
     projects === undefined ? projectsEnabled() : Promise.resolve(projects),
+    philosophy === undefined ? philosophyEnabled() : Promise.resolve(philosophy),
   ]);
 
   return (
@@ -19,6 +20,7 @@ export async function SiteFooter({ projects }: { projects?: boolean }) {
       emailEurope={atelier.emailEurope}
       emailLatam={atelier.emailLatam}
       projects={enabled}
+      philosophy={philosophyOn}
     />
   );
 }

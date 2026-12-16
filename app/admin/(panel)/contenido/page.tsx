@@ -24,13 +24,13 @@ export default async function ContentIndexPage() {
         </a>
       </header>
       <p className="cms-muted">
-        El orden de cada lista es el mismo que en su sección. En la portada, las colecciones salen en este orden.
+        El orden de cada lista es el mismo que en su sección. En la portada, las familias salen en este orden.
       </p>
       <section className="cms-order-block">
-        <h2>Colecciones en el inicio</h2>
+        <h2>Familias en el inicio</h2>
         <OrderList
           kind="collections"
-          emptyLabel="Todavía no hay colecciones."
+          emptyLabel="Todavía no hay familias."
           rows={collections.map((collection) => ({
             id: collection.slug,
             href: `/admin/colecciones/${collection.slug}`,

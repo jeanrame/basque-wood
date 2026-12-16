@@ -21,6 +21,8 @@ export type LocalStore = {
   atelier: Atelier;
   modelImages: ModelImage[];
   finishes: FinishRecord[];
+  philosophy?: unknown;
+  philosophyEnabled?: boolean;
 };
 
 const storePath = path.join(process.cwd(), "data", "cms-content.json");
@@ -61,6 +63,8 @@ export async function readLocalStore(): Promise<LocalStore> {
       atelier: parsed.atelier?.company ? parsed.atelier : seed.atelier,
       modelImages: Array.isArray(parsed.modelImages) ? parsed.modelImages : [],
       finishes: Array.isArray(parsed.finishes) ? parsed.finishes : [],
+      philosophy: parsed.philosophy,
+      philosophyEnabled: parsed.philosophyEnabled,
     };
   } catch {
     return seed;

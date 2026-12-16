@@ -6,6 +6,7 @@ import { DeleteButton } from "@/components/admin/delete-button";
 import { EditorForm } from "@/components/admin/editor-form";
 import { ImageFields } from "@/components/admin/image-fields";
 import { SeoFields } from "@/components/admin/seo-fields";
+import { SwitchField } from "@/components/admin/switch-field";
 import { ModelGallery } from "@/components/admin/model-gallery";
 import { saveModelAction } from "@/app/admin/content-actions";
 import { editorCollections, editorModelImages, editorModels } from "@/lib/cms/content";
@@ -58,7 +59,7 @@ export default async function EditModelPage({ params, searchParams }: PageProps)
           <input name="name" defaultValue={current?.name ?? ""} required />
         </label>
         <label className="field">
-          <span>Colección</span>
+          <span>Familia</span>
           <select name="collectionSlug" defaultValue={current?.collectionSlug ?? collections[0]?.slug ?? ""} required>
             {collections.map((collection) => (
               <option key={collection.slug} value={collection.slug}>
@@ -92,10 +93,7 @@ export default async function EditModelPage({ params, searchParams }: PageProps)
           titleEu={current?.seoTitleEu}
           descriptionEu={current?.seoDescriptionEu}
         />
-        <label className="field cms-check">
-          <input type="checkbox" name="published" defaultChecked={current?.published !== false} />
-          <span>Visible en la web</span>
-        </label>
+        <SwitchField name="published" label="Visible en la web" defaultChecked={current?.published !== false} />
       </EditorForm>
       {current ? <DeleteButton kind="model" slug={current.slug} /> : null}
     </>

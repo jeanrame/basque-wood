@@ -1,3 +1,5 @@
+import type { PhilosophyPage } from "@/lib/content/philosophy";
+
 export type Collection = {
   slug: string;
   name: string;
@@ -145,6 +147,8 @@ export type ContentRepository = {
   listGallery(): Promise<GalleryItem[]>;
   getAtelier(): Promise<Atelier>;
   projectsEnabled(): Promise<boolean>;
+  philosophyEnabled(): Promise<boolean>;
+  getPhilosophy(): Promise<PhilosophyPage>;
   listFinishes(collectionSlug: string): Promise<FinishRecord[]>;
   createLead(input: LeadInput): Promise<void>;
 };

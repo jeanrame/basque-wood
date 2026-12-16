@@ -18,7 +18,8 @@ const groups = [
     label: "Contenido",
     links: [
       { href: "/admin/contenido", label: "Contenido" },
-      { href: "/admin/colecciones", label: "Colecciones" },
+      { href: "/admin/filosofia", label: "Filosofía" },
+      { href: "/admin/colecciones", label: "Familias" },
       { href: "/admin/modelos", label: "Modelos" },
       { href: "/admin/proyectos", label: "Proyectos" },
     ],
