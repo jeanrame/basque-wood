@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
-import { Archivo, Cormorant_Garamond, PT_Serif } from "next/font/google";
 import { LocaleLang } from "@/components/locale-lang";
 import { SiteChrome } from "@/components/site-chrome";
 import { SiteFooter } from "@/components/site-footer";
@@ -10,27 +9,6 @@ import { localize } from "@/lib/i18n";
 import { getLocale } from "@/lib/locale";
 import { siteUrl } from "@/lib/site";
 import "./globals.css";
-
-const archivo = Archivo({
-  subsets: ["latin"],
-  weight: ["300", "400", "500"],
-  variable: "--font-archivo",
-  display: "swap",
-});
-
-const display = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: ["300", "400"],
-  variable: "--font-display",
-  display: "swap",
-});
-
-const serif = PT_Serif({
-  subsets: ["latin"],
-  weight: ["400"],
-  variable: "--font-serif",
-  display: "swap",
-});
 
 const description =
   "Cocinas de madera a medida desde Ansoáin, Navarra. Carpintería artesanal y diseño contemporáneo de Basque Wood.";
@@ -90,7 +68,12 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const catalog = jar.get("bw_distributor")?.value === "granted";
 
   return (
-    <html lang={locale} className={`${archivo.variable} ${display.variable} ${serif.variable}`}>
+    <html lang={locale}>
+      <head>
+        <link rel="preconnect" href="https://use.typekit.net" crossOrigin="anonymous" />
+        <link rel="preconnect" href="https://p.typekit.net" crossOrigin="anonymous" />
+        <link rel="stylesheet" href="https://use.typekit.net/ctn2zcc.css" />
+      </head>
       <body>
         <LocaleLang />
         <SiteChrome header={<SiteHeader catalog={catalog} projects={projects} philosophy={philosophy} />} footer={<SiteFooter projects={projects} philosophy={philosophy} />}>

@@ -3,9 +3,9 @@
   --beige: #d4ceb8;
   --beige-hover: #efe8d6;
   --pad: 52px;
-  --font-sans: var(--font-archivo), "Archivo", sans-serif;
-  --font-display: var(--font-display), "Cormorant Garamond", serif;
-  --font-serif: var(--font-serif), "PT Serif", serif;
+  --font-sans: "pragmatica", sans-serif;
+  --font-display: "mendl-serif-dusk", serif;
+  --font-serif: "pt-serif-pro", serif;
 }
 
 * { box-sizing: border-box; }
@@ -16,7 +16,7 @@ body {
   background: var(--green);
   color: var(--beige);
   font-family: var(--font-sans);
-  font-weight: 400;
+  font-weight: 300;
   line-height: 1.55;
 }
 
@@ -524,7 +524,7 @@ body:not(:has(.cms)) img {
 .principles h2 em {
   font-family: var(--font-serif);
   font-style: normal;
-  font-weight: 400;
+  font-weight: 300;
 }
 
 .principles p:last-child { margin: 0; font-size: 18px; }
