@@ -20,6 +20,7 @@ import {
   replaceModelImages,
   saveModel,
   saveProject,
+  saveProjectsSection,
   saveSiteSeo,
   setFinishPublished,
   saveSortOrder,
@@ -66,6 +67,26 @@ function failure(error: unknown): EditorState {
 
 function refresh() {
   revalidatePath("/", "layout");
+}
+
+async function chosenCollections(formData: FormData) {
+  const allowed = new Set((await editorCollections()).map((collection) => collection.slug));
+  return formData
+    .getAll("collectionSlugs")
+    .map((value) => String(value))
+    .filter((slug, index, all) => allowed.has(slug) && all.indexOf(slug) === index);
+}
+
+export async function saveProjectsSectionAction(formData: FormData) {
+  try {
+    await saveProjectsSection(formData.get("projectsEnabled") === "on");
+    refresh();
+  } catch (error) {
+    rethrowNext(error);
+    const message = error instanceof Error ? error.message : "No se pudo guardar.";
+    redirect(`/admin/proyectos?error=${encodeURIComponent(message)}`);
+  }
+  redirect("/admin/proyectos?aviso=guardado");
 }
 
 function hasFile(formData: FormData) {
@@ -278,6 +299,7 @@ export async function saveProjectAction(_state: EditorState, formData: FormData)
       ...seo(formData),
       location: text(formData, "location") || null,
       locationEu: text(formData, "locationEu"),
+      collectionSlugs: await chosenCollections(formData),
       sortOrder: existing ? order(formData) : nextOrder(await editorProjects()),
       published: visible(formData),
     });

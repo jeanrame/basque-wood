@@ -40,6 +40,10 @@ export function createLocalRepository(): ContentRepository {
       const store = await readLocalStore();
       return store.atelier;
     },
+    async projectsEnabled() {
+      const store = await readLocalStore();
+      return store.atelier.projectsEnabled === true;
+    },
     async listFinishes(collectionSlug: string) {
       const store = await readLocalStore();
       return byOrder(

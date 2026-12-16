@@ -73,6 +73,7 @@ type ProjectRow = {
   location_eu?: string | null;
   seo_title_eu?: string | null;
   seo_description_eu?: string | null;
+  collection_slugs?: string[] | null;
   sort_order: number;
 };
 
@@ -131,6 +132,18 @@ function finishTableMissing(message: string) {
 function seoMissing(message: string) {
   const text = message.toLowerCase();
   return text.includes("seo_title") || text.includes("seo_description") || text.includes("share_image");
+}
+
+function collectionColumnMissing(message: string) {
+  const text = message.toLowerCase();
+  return (
+    text.includes("collection_slugs") &&
+    (text.includes("column") || text.includes("schema cache") || text.includes("could not find") || text.includes("does not exist"))
+  );
+}
+
+function optionalColumnMissing(message: string) {
+  return euColumnMissing(message) || seoMissing(message) || collectionColumnMissing(message);
 }
 
 function seoOf(row: { seo_title?: string | null; seo_description?: string | null }) {
@@ -277,23 +290,28 @@ export function createSupabaseRepository(url: string, anonKey: string): ContentR
     },
     async listProjects() {
       const columns = "slug, title, summary, image_url, image_alt, location, sort_order";
-      const withPlaces = `${columns}, title_eu, summary_eu, location_eu`;
+      const places = `${columns}, title_eu, summary_eu, location_eu`;
       const withSeo = "slug, title, summary, image_url, image_alt, seo_title, seo_description, location, sort_order";
-      const withEu = `${withSeo}, title_eu, summary_eu, location_eu, seo_title_eu, seo_description_eu`;
-      const wide = await db.from("bw_projects").select(withEu).eq("published", true).order("sort_order");
-      const withoutEuSeo =
-        wide.error && euColumnMissing(wide.error.message)
-          ? await db.from("bw_projects").select(withSeo).eq("published", true).order("sort_order")
-          : wide;
-      const withoutSeo =
-        withoutEuSeo.error && seoMissing(withoutEuSeo.error.message)
-          ? await db.from("bw_projects").select(withPlaces).eq("published", true).order("sort_order")
-          : withoutEuSeo;
-      const rows =
-        withoutSeo.error && (euColumnMissing(withoutSeo.error.message) || seoMissing(withoutSeo.error.message))
-          ? await read<ProjectRow[]>(db.from("bw_projects").select(columns).eq("published", true).order("sort_order"), "bw_projects")
-          : await read<ProjectRow[]>(Promise.resolve(withoutSeo as unknown as Promise<{ data: ProjectRow[] | null; error: { message: string } | null }>), "bw_projects");
-      return rows.map(
+      const selections = [
+        `${withSeo}, title_eu, summary_eu, location_eu, seo_title_eu, seo_description_eu, collection_slugs`,
+        `${withSeo}, collection_slugs`,
+        `${places}, collection_slugs`,
+        places,
+        columns,
+      ];
+      let data: ProjectRow[] | null = null;
+      let lastError = "bw_projects";
+      for (const selection of selections) {
+        const result = await db.from("bw_projects").select(selection).eq("published", true).order("sort_order");
+        if (!result.error) {
+          data = (result.data ?? []) as unknown as ProjectRow[];
+          break;
+        }
+        lastError = result.error.message;
+        if (!optionalColumnMissing(lastError)) break;
+      }
+      if (!data) fail("bw_projects", lastError);
+      return data.map(
         (row): Project => ({
           slug: row.slug,
           title: row.title,
@@ -307,9 +325,15 @@ export function createSupabaseRepository(url: string, anonKey: string): ContentR
           locationEu: row.location_eu ?? "",
           seoTitleEu: row.seo_title_eu ?? "",
           seoDescriptionEu: row.seo_description_eu ?? "",
+          collectionSlugs: Array.isArray(row.collection_slugs) ? row.collection_slugs : [],
           sortOrder: row.sort_order,
         }),
       );
+    },
+    async projectsEnabled() {
+      const { data, error } = await db.from("bw_atelier").select("projects_enabled").eq("id", 1).maybeSingle();
+      if (error || !data) return false;
+      return (data as { projects_enabled?: boolean | null }).projects_enabled === true;
     },
     async listGallery() {
       const columns = "slug, title, image_url, image_alt, collection_slug, sort_order";

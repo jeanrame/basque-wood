@@ -54,6 +54,22 @@ function missingFinishTable(message: string) {
   );
 }
 
+function missingCollectionColumn(message: string) {
+  const text = message.toLowerCase();
+  return (
+    text.includes("collection_slugs") &&
+    (text.includes("column") || text.includes("schema cache") || text.includes("could not find") || text.includes("does not exist"))
+  );
+}
+
+function missingProjectsFlag(message: string) {
+  const text = message.toLowerCase();
+  return (
+    text.includes("projects_enabled") &&
+    (text.includes("column") || text.includes("schema cache") || text.includes("could not find") || text.includes("does not exist"))
+  );
+}
+
 function missingSeoColumn(message: string) {
   const text = message.toLowerCase();
   return (
@@ -102,7 +118,8 @@ async function upsertContent(
   let droppedEu = false;
   let droppedFinish = false;
   let droppedSeo = false;
-  for (let attempt = 0; attempt < 5; attempt += 1) {
+  let droppedCollections = false;
+  for (let attempt = 0; attempt < 6; attempt += 1) {
     const { error } = await db.from(table).upsert(payload);
     if (!error) {
       if (droppedEu && filledEu(row)) throw new Error(euMigration);
@@ -111,6 +128,9 @@ async function upsertContent(
       }
       if (droppedSeo && (String(row.seo_title ?? "").trim() || String(row.seo_description ?? "").trim())) {
         throw new Error("El contenido se guardó. Para el título SEO, ejecuta supabase/migrations/0006_seo.sql.");
+      }
+      if (droppedCollections && Array.isArray(row.collection_slugs) && row.collection_slugs.length > 0) {
+        throw new Error("El proyecto se guardó. Para las colecciones, ejecuta supabase/migrations/0009_projects_section.sql en Supabase.");
       }
       return;
     }
@@ -128,6 +148,11 @@ async function upsertContent(
       droppedSeo = true;
       delete payload.seo_title;
       delete payload.seo_description;
+      continue;
+    }
+    if (!droppedCollections && missingCollectionColumn(error.message)) {
+      droppedCollections = true;
+      delete payload.collection_slugs;
       continue;
     }
     throw new Error(humanize(error.message));
@@ -152,6 +177,9 @@ function humanize(message: string) {
     return "Falta la tabla de acabados. Ejecuta supabase/migrations/0007_finishes.sql en Supabase.";
   }
   if (missingEuColumn(message)) return euMigration;
+  if (missingCollectionColumn(message) || missingProjectsFlag(message)) {
+    return "Falta el ajuste de Proyectos. Ejecuta supabase/migrations/0009_projects_section.sql en Supabase.";
+  }
   return `No se pudo guardar. ${message}`;
 }
 
@@ -265,8 +293,10 @@ export async function editorProjects() {
   const db = await editorDb();
   if (!db) return byOrder((await readLocalStore()).projects);
   const selections = [
-    "slug, title, title_eu, summary, summary_eu, image_url, image_alt, seo_title, seo_description, seo_title_eu, seo_description_eu, location, location_eu, sort_order, published",
-    "slug, title, summary, image_url, image_alt, seo_title, seo_description, location, sort_order, published",
+    "slug, title, title_eu, summary, summary_eu, image_url, image_alt, seo_title, seo_description, seo_title_eu, seo_description_eu, location, location_eu, collection_slugs, sort_order, published",
+    "slug, title, summary, image_url, image_alt, seo_title, seo_description, location, collection_slugs, sort_order, published",
+    "slug, title, title_eu, summary, summary_eu, image_url, image_alt, location, location_eu, collection_slugs, sort_order, published",
+    "slug, title, summary, image_url, image_alt, location, collection_slugs, sort_order, published",
     "slug, title, summary, image_url, image_alt, location, sort_order, published",
   ];
   let data: Array<Record<string, unknown>> | null = null;
@@ -278,7 +308,7 @@ export async function editorProjects() {
       break;
     }
     lastError = result.error.message;
-    if (!missingSeoColumn(lastError) && !missingEuColumn(lastError)) break;
+    if (!missingSeoColumn(lastError) && !missingEuColumn(lastError) && !missingCollectionColumn(lastError)) break;
   }
   if (!data) throw new Error(humanize(lastError));
   return data.map((row): Project => {
@@ -292,6 +322,7 @@ export async function editorProjects() {
       image_alt?: string | null;
       location: string | null;
       location_eu?: string | null;
+      collection_slugs?: string[] | null;
       sort_order: number;
       published: boolean;
     };
@@ -306,6 +337,7 @@ export async function editorProjects() {
       ...seoFields(item),
       location: item.location,
       locationEu: item.location_eu ?? "",
+      collectionSlugs: Array.isArray(item.collection_slugs) ? item.collection_slugs : [],
       sortOrder: item.sort_order,
       published: item.published,
     };
@@ -540,9 +572,23 @@ export async function saveProject(record: Project) {
     seo_description_eu: record.seoDescriptionEu ?? "",
     location: record.location,
     location_eu: record.locationEu ?? "",
+    collection_slugs: record.collectionSlugs ?? [],
     sort_order: record.sortOrder,
     published: record.published !== false,
   });
+}
+
+export async function saveProjectsSection(enabled: boolean) {
+  await requireWriter();
+  const db = await editorDb();
+  if (!db) {
+    const store = await readLocalStore();
+    store.atelier = { ...store.atelier, projectsEnabled: enabled };
+    await writeLocalStore(store);
+    return;
+  }
+  const { error } = await db.from("bw_atelier").update({ projects_enabled: enabled }).eq("id", 1);
+  if (error) throw new Error(humanize(error.message));
 }
 
 export async function deleteProject(slug: string) {

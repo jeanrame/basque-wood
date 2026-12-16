@@ -27,6 +27,7 @@ export function SiteFooterView({
   phoneHref,
   emailEurope,
   emailLatam,
+  projects = false,
 }: {
   tagline: string;
   taglineEu: string;
@@ -37,6 +38,7 @@ export function SiteFooterView({
   phoneHref: string;
   emailEurope: string;
   emailLatam: string;
+  projects?: boolean;
 }) {
   const { locale } = localeFromPath(usePathname());
   const text = copy(locale);
@@ -53,7 +55,7 @@ export function SiteFooterView({
       <div>
         <p className="footer-label">{text.footer.explore}</p>
         <div className="footer-links">
-          {navigation.map((item) => (
+          {navigation.filter((item) => projects || item.href !== "/archivo").map((item) => (
             <Link key={item.href} href={withLocale(locale, item.href)}>
               {text.nav[navKey[item.href]]}
             </Link>

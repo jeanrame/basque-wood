@@ -16,15 +16,16 @@ const navKey = {
   "/contacto": "contact",
 } as const;
 
-export function SiteHeader({ catalog = false }: { catalog?: boolean }) {
+export function SiteHeader({ catalog = false, projects = false }: { catalog?: boolean; projects?: boolean }) {
   const pathname = usePathname();
   const { locale, path } = localeFromPath(pathname);
   const text = copy(locale);
   const [open, setOpen] = useState(false);
+  const links = navigation.filter((item) => projects || item.href !== "/archivo");
   const items =
     catalog && path.startsWith("/catalogo")
-      ? [...navigation, { href: "/catalogo", label: text.nav.catalog }]
-      : navigation;
+      ? [...links, { href: "/catalogo", label: text.nav.catalog }]
+      : links;
 
   return (
     <header className="site-header">

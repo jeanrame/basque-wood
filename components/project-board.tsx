@@ -8,6 +8,7 @@ export type ProjectCard = {
   title: string;
   year: string;
   location: string;
+  collections: string;
   imageUrl: string | null;
   imageAlt: string;
 };
@@ -26,7 +27,7 @@ export function ProjectBoard({ projects, labels }: { projects: ProjectCard[]; la
     const needle = query.trim().toLocaleLowerCase();
     if (!needle) return projects;
     return projects.filter((project) =>
-      `${project.title} ${project.year} ${project.location}`.toLocaleLowerCase().includes(needle),
+      `${project.title} ${project.year} ${project.location} ${project.collections}`.toLocaleLowerCase().includes(needle),
     );
   }, [projects, query]);
   const photos = filtered.filter((project) => project.imageUrl);
@@ -55,7 +56,7 @@ export function ProjectBoard({ projects, labels }: { projects: ProjectCard[]; la
       {photos.length > 0 ? (
         <ul className="project-grid">
           {photos.map((project) => {
-            const detail = [project.year, project.location].filter(Boolean).join(" · ");
+            const detail = [project.year, project.location, project.collections].filter(Boolean).join(" · ");
             return (
               <li key={project.slug}>
                 <article className="project-card">
@@ -82,6 +83,7 @@ export function ProjectBoard({ projects, labels }: { projects: ProjectCard[]; la
               <div>
                 <span className="project-name">{project.title}</span>
                 {project.year ? <span className="project-year">{project.year}</span> : null}
+                {project.collections ? <span className="project-year">{project.collections}</span> : null}
               </div>
               {project.location ? <span className="project-place">{project.location}</span> : null}
             </li>

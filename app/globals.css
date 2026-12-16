@@ -1550,6 +1550,31 @@ body:has(.cms) {
 
 .password-mark.is-open .is-planks { opacity: 1; transform: none; }
 
+.cms-section-switch {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 0 0 28px;
+  padding: 16px;
+  border: 1px solid #ececec;
+  border-radius: 14px;
+  background: #fafafa;
+}
+
+.cms-section-switch .cms-muted { margin: 0; }
+
+.cms-choices {
+  margin: 8px 0 16px;
+  padding: 16px;
+  border: 1px solid #ececec;
+  border-radius: 14px;
+}
+
+.cms-choices legend { padding: 0 6px; font-weight: 600; }
+
+.cms-choices p { margin: 0 0 8px; color: #6d6d6d; font-size: 14px; }
+
 .cms-check { flex-direction: row; align-items: center; }
 
 .cms-check input { width: auto; }

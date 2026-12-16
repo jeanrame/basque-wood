@@ -7,7 +7,7 @@ import { EditorForm } from "@/components/admin/editor-form";
 import { ImageFields } from "@/components/admin/image-fields";
 import { SeoFields } from "@/components/admin/seo-fields";
 import { saveProjectAction } from "@/app/admin/content-actions";
-import { editorProjects } from "@/lib/cms/content";
+import { editorCollections, editorProjects } from "@/lib/cms/content";
 
 type PageProps = { params: Promise<{ slug: string }>; searchParams: Promise<{ error?: string }> };
 
@@ -17,8 +17,10 @@ export default async function EditProjectPage({ params, searchParams }: PageProp
   const { slug } = await params;
   const { error } = await searchParams;
   const isNew = slug === "nueva";
-  const current = isNew ? null : (await editorProjects()).find((item) => item.slug === slug);
+  const [projects, collections] = await Promise.all([editorProjects(), editorCollections()]);
+  const current = isNew ? null : projects.find((item) => item.slug === slug);
   if (!isNew && !current) notFound();
+  const selected = new Set(current?.collectionSlugs ?? []);
 
   return (
     <>
@@ -54,6 +56,21 @@ export default async function EditProjectPage({ params, searchParams }: PageProp
           <span>Lugar · euskera</span>
           <input name="locationEu" defaultValue={current?.locationEu ?? ""} />
         </label>
+        <fieldset className="cms-choices">
+          <legend>Colecciones</legend>
+          <p>Marca las colecciones que incluye este proyecto. Puedes marcar más de una.</p>
+          {collections.map((collection) => (
+            <label className="field cms-check" key={collection.slug}>
+              <input
+                type="checkbox"
+                name="collectionSlugs"
+                value={collection.slug}
+                defaultChecked={selected.has(collection.slug)}
+              />
+              <span>{collection.name}</span>
+            </label>
+          ))}
+        </fieldset>
         <ImageFields url={current?.imageUrl} alt={current?.imageAlt} />
         <input type="hidden" name="sortOrder" value={current?.sortOrder ?? 0} />
         <SeoFields

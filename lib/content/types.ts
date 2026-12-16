@@ -60,6 +60,7 @@ export type Project = {
   locationEu?: string;
   seoTitleEu?: string;
   seoDescriptionEu?: string;
+  collectionSlugs?: string[];
   sortOrder: number;
   published?: boolean;
 };
@@ -122,6 +123,7 @@ export type Atelier = {
   seoTitleEu?: string;
   seoDescriptionEu?: string;
   shareImage?: string;
+  projectsEnabled?: boolean;
 };
 
 export type SortableKind = "collections" | "models" | "gallery" | "projects";
@@ -142,6 +144,7 @@ export type ContentRepository = {
   listProjects(): Promise<Project[]>;
   listGallery(): Promise<GalleryItem[]>;
   getAtelier(): Promise<Atelier>;
+  projectsEnabled(): Promise<boolean>;
   listFinishes(collectionSlug: string): Promise<FinishRecord[]>;
   createLead(input: LeadInput): Promise<void>;
 };

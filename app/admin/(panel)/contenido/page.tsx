@@ -2,14 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { OrderList } from "@/components/admin/order-list";
 import { editorCollections, editorModels, editorProjects } from "@/lib/cms/content";
+import { projectsEnabled } from "@/lib/content";
 
 export const metadata: Metadata = { title: "Contenido" };
 
 export default async function ContentIndexPage() {
-  const [collections, models, projects] = await Promise.all([
+  const [collections, models, projects, section] = await Promise.all([
     editorCollections(),
     editorModels(),
     editorProjects(),
+    projectsEnabled(),
   ]);
   const names = new Map(collections.map((collection) => [collection.slug, collection.name]));
 
@@ -64,7 +66,7 @@ export default async function ContentIndexPage() {
             title: project.title,
             meta: project.location || undefined,
             status: project.published === false ? "Borrador" : "Visible",
-            publicHref: project.published === false ? undefined : "/archivo",
+            publicHref: project.published === false || !section ? undefined : "/archivo",
           }))}
         />
       </section>

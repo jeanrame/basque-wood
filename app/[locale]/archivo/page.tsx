@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { ProjectBoard } from "@/components/project-board";
-import { listProjects } from "@/lib/content";
+import { listCollections, listProjects, projectsEnabled } from "@/lib/content";
 import { archiveProjects } from "@/lib/content/public-copy";
 import { localize, withLocale } from "@/lib/i18n";
 import { copy } from "@/lib/i18n/copy";
@@ -16,8 +17,11 @@ export async function generateMetadata() {
 }
 
 export default async function ArchivePage() {
-  const [stored, locale] = await Promise.all([listProjects(), getLocale()]);
+  const enabled = await projectsEnabled();
+  if (!enabled) notFound();
+  const [stored, collections, locale] = await Promise.all([listProjects(), listCollections(), getLocale()]);
   const text = copy(locale);
+  const collectionName = new Map(collections.map((collection) => [collection.slug, collection.name]));
   const projects =
     stored.length > 0
       ? stored.map((project) => {
@@ -28,6 +32,10 @@ export default async function ArchivePage() {
             title: localize(locale, project.title, project.titleEu),
             year,
             location: localize(locale, project.location, project.locationEu),
+            collections: (project.collectionSlugs ?? [])
+              .map((slug) => collectionName.get(slug))
+              .filter((name): name is string => Boolean(name))
+              .join(" · "),
             imageUrl: project.imageUrl,
             imageAlt: project.imageAlt?.trim() || localize(locale, project.title, project.titleEu),
           };
@@ -37,6 +45,7 @@ export default async function ArchivePage() {
           title: project.title,
           year: project.year,
           location: locale === "eu" ? project.locationEu : project.location,
+          collections: "",
           imageUrl: null,
           imageAlt: project.title,
         }));
