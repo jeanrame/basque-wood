@@ -106,6 +106,11 @@ const es = {
     line3: "transforma.",
     lede: "En Basque Wood, convertimos cada idea en un espacio con carácter. Explora nuestros proyectos y descubre cómo la madera aporta calidez, personalidad y belleza a cada rincón.",
     heroAlt: "Cocina de madera con isla de mármol, vitrinas iluminadas y ventana al patio.",
+    showingAll: "Mostrando todos los proyectos",
+    showingOne: "Mostrando 1 proyecto",
+    showingSome: "Mostrando {count} proyectos",
+    search: "Buscar",
+    empty: "Ningún proyecto coincide con la búsqueda.",
   },
   contact: {
     title: "Contacto",
@@ -309,6 +314,11 @@ const eu: typeof es = {
     line3: "duen egurra.",
     lede: "Basque Wooden ideia bakoitza izaera duen espazio bihurtzen dugu. Arakatu gure proiektuak eta ikusi egurrak nola ematen dien berotasuna, izaera eta edertasuna txoko bakoitzari.",
     heroAlt: "Egurrezko sukaldea, marmolezko uhartearekin, beira-arasa argiztatuekin eta patiorako leihoarekin.",
+    showingAll: "Proiektu guztiak erakusten",
+    showingOne: "Proiektu 1 erakusten",
+    showingSome: "{count} proiektu erakusten",
+    search: "Bilatu",
+    empty: "Ez dago bilaketarekin bat datorren proiekturik.",
   },
   contact: {
     title: "Kontaktua",

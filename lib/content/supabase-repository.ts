@@ -277,17 +277,22 @@ export function createSupabaseRepository(url: string, anonKey: string): ContentR
     },
     async listProjects() {
       const columns = "slug, title, summary, image_url, image_alt, location, sort_order";
+      const withPlaces = `${columns}, title_eu, summary_eu, location_eu`;
       const withSeo = "slug, title, summary, image_url, image_alt, seo_title, seo_description, location, sort_order";
       const withEu = `${withSeo}, title_eu, summary_eu, location_eu, seo_title_eu, seo_description_eu`;
       const wide = await db.from("bw_projects").select(withEu).eq("published", true).order("sort_order");
-      const narrowed =
+      const withoutEuSeo =
         wide.error && euColumnMissing(wide.error.message)
           ? await db.from("bw_projects").select(withSeo).eq("published", true).order("sort_order")
           : wide;
+      const withoutSeo =
+        withoutEuSeo.error && seoMissing(withoutEuSeo.error.message)
+          ? await db.from("bw_projects").select(withPlaces).eq("published", true).order("sort_order")
+          : withoutEuSeo;
       const rows =
-        narrowed.error && seoMissing(narrowed.error.message)
+        withoutSeo.error && (euColumnMissing(withoutSeo.error.message) || seoMissing(withoutSeo.error.message))
           ? await read<ProjectRow[]>(db.from("bw_projects").select(columns).eq("published", true).order("sort_order"), "bw_projects")
-          : await read<ProjectRow[]>(Promise.resolve(narrowed as unknown as Promise<{ data: ProjectRow[] | null; error: { message: string } | null }>), "bw_projects");
+          : await read<ProjectRow[]>(Promise.resolve(withoutSeo as unknown as Promise<{ data: ProjectRow[] | null; error: { message: string } | null }>), "bw_projects");
       return rows.map(
         (row): Project => ({
           slug: row.slug,

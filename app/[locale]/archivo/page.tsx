@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { ProjectBoard } from "@/components/project-board";
 import { listProjects } from "@/lib/content";
 import { archiveProjects } from "@/lib/content/public-copy";
 import { localize, withLocale } from "@/lib/i18n";
@@ -21,55 +22,48 @@ export default async function ArchivePage() {
     stored.length > 0
       ? stored.map((project) => {
           const summary = localize(locale, project.summary, project.summaryEu);
-          const year = /^\d{4}$/.test(project.summary.trim()) ? project.summary.trim() : "";
+          const year = /^\d{4}$/.test(summary.trim()) ? summary.trim() : "";
           return {
+            slug: project.slug,
             title: localize(locale, project.title, project.titleEu),
             year,
-            note: year ? "" : summary,
             location: localize(locale, project.location, project.locationEu),
+            imageUrl: project.imageUrl,
+            imageAlt: project.imageAlt?.trim() || localize(locale, project.title, project.titleEu),
           };
         })
       : archiveProjects.map((project) => ({
+          slug: project.title,
           title: project.title,
           year: project.year,
-          note: "",
           location: locale === "eu" ? project.locationEu : project.location,
+          imageUrl: null,
+          imageAlt: project.title,
         }));
 
   return (
-    <main>
-      <section className="archive-hero">
+    <main className="projects-page">
+      <section className="projects-intro">
         <div>
-          <p className="eyebrow">{text.projects.eyebrow}</p>
-          <h1 className="display">
-            {text.projects.line1}
-            <br />
-            {text.projects.line2}
-            <br />
-            {text.projects.line3}
-          </h1>
-          <p className="lede wide">{text.projects.lede}</p>
+          <p className="projects-crumb">
+            <Link href={withLocale(locale, "/")}>{text.nav.home}</Link>
+            <span aria-hidden="true"> / </span>
+            {text.nav.projects}
+          </p>
+          <h1>{text.nav.projects}</h1>
         </div>
-        <Image
-          src="/images/archivo-hero.jpg"
-          alt={text.projects.heroAlt}
-          width={640}
-          height={420}
-          priority
-        />
+        <p>{text.projects.lede}</p>
       </section>
-      <ul className="project-list">
-        {projects.map((project) => (
-          <li key={project.title}>
-            <div>
-              <span className="project-name">{project.title}</span>
-              {project.year ? <span className="project-year">{project.year}</span> : null}
-              {project.note ? <span className="project-year">{project.note}</span> : null}
-            </div>
-            {project.location ? <span className="project-place">{project.location}</span> : null}
-          </li>
-        ))}
-      </ul>
+      <ProjectBoard
+        projects={projects}
+        labels={{
+          showingAll: text.projects.showingAll,
+          showingOne: text.projects.showingOne,
+          showingSome: text.projects.showingSome,
+          search: text.projects.search,
+          empty: text.projects.empty,
+        }}
+      />
       <section className="closing">
         <h2>{text.shared.closing}</h2>
         <Link className="button button-dark" href={withLocale(locale, "/contacto")}>
