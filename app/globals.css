@@ -150,7 +150,7 @@ img { display: block; max-width: 100%; }
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0;
+  gap: 14px;
 }
 
 .button {
@@ -356,7 +356,7 @@ body:not(:has(.cms)) img {
   object-position: left center;
 }
 
-.wordmark { width: 300px; height: auto; }
+.wordmark { width: 220px; height: auto; }
 
 .footer-brand p,
 .footer-links a,
@@ -389,6 +389,8 @@ body:not(:has(.cms)) img {
 }
 
 .footer-block + .footer-block { margin-top: 20px; }
+
+.footer-region + .footer-region { margin-top: 40px; }
 
 .interior {
   padding: 72px var(--pad) 96px;
@@ -617,6 +619,22 @@ body:not(:has(.cms)) img {
   gap: 48px;
   align-items: center;
   padding: 72px var(--pad);
+  background: var(--beige);
+  color: var(--green);
+}
+
+.story-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 46ch;
+}
+
+.story-copy p { margin: 0; font-size: 16px; line-height: 1.5; }
+
+.story-copy .story-lead {
+  font-size: 22px;
+  line-height: 1.35;
 }
 
 .story h2 {
@@ -648,9 +666,31 @@ body:not(:has(.cms)) img {
 
 .sibling-row a:hover { background: var(--beige); color: var(--green); }
 
+.explore-band {
+  background: var(--beige);
+  color: var(--green);
+  padding: 64px var(--pad);
+}
+
+.explore-band .sibling-row { flex-wrap: nowrap; gap: 16px; }
+
+.explore-band .sibling-row a {
+  flex: 1;
+  justify-content: flex-start;
+  min-height: 72px;
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.explore-band .sibling-row a:hover { background: var(--green); color: var(--beige); }
+
 .closing.compact { background: transparent; color: var(--beige); padding-top: 24px; }
 
 .interior.tight { padding-bottom: 12px; }
+
+.interior.tight.families-intro { padding-bottom: 88px; }
+
+.interior.tight.contact-intro { padding-bottom: 80px; }
 
 .contact-intro h1,
 .archive-hero h1 { max-width: none; }
@@ -1284,7 +1324,7 @@ body:not(:has(.cms)) img {
   text-transform: uppercase;
 }
 
-.story { align-items: end; }
+.story { align-items: center; }
 
 .mosaic {
   display: grid;
@@ -2238,6 +2278,7 @@ body:has(.cms) {
   .model-grid,
   .story,
   .sibling-row,
+  .explore-band .sibling-row,
   .collection-row,
   .field-row,
   .project-list li,

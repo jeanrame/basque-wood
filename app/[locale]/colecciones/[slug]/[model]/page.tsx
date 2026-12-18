@@ -41,8 +41,11 @@ export default async function ModelPage({ params }: PageProps) {
   const text = copy(locale);
   const headline = localize(locale, model.headline, model.headlineEu);
   const summary = localize(locale, model.summary, model.summaryEu);
+  const seoDescription = (locale === "eu" ? model.seoDescriptionEu : model.seoDescription)?.trim() || "";
   const siblings = models.filter((item) => item.slug !== model.slug);
   const pendingCopy = model.summary.startsWith("Modelo de la colección") && !summary;
+  const storyDetail = !pendingCopy && summary && summary !== headline ? summary : "";
+  const storyExtra = seoDescription && seoDescription !== headline && seoDescription !== storyDetail ? seoDescription : "";
   const gallery = (await listModelImages(model.slug)).filter((image) => image.imageUrl !== model.imageUrl);
   const finishExtras =
     collection.finishesEnabled === false
@@ -114,9 +117,11 @@ export default async function ModelPage({ params }: PageProps) {
           <br />
           {text.model.memory2}
         </h2>
-        <p className="eyebrow">
-          {collection.name} / {model.name}
-        </p>
+        <div className="story-copy">
+          {storyDetail ? <p className="eyebrow">{storyDetail}</p> : null}
+          {headline ? <p className="story-lead">{headline}</p> : null}
+          {storyExtra ? <p>{storyExtra}</p> : null}
+        </div>
       </section>
 
       <section className="section detail-gallery">
@@ -170,7 +175,7 @@ export default async function ModelPage({ params }: PageProps) {
         </section>
       ) : null}
 
-      <section className="section">
+      <section className="section explore-band">
         <h2 className="follow">
           {text.model.keep} {collection.name}.
         </h2>

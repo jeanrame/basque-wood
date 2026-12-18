@@ -20,7 +20,7 @@ export default async function CollectionsPage() {
 
   return (
     <main>
-      <section className="interior tight">
+      <section className="interior tight families-intro">
         <p className="eyebrow">{text.families.eyebrow}</p>
         <h1 className="display">
           {text.families.line1}

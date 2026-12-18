@@ -45,14 +45,14 @@ export default async function ContactPage() {
             <br />
             {atelier.addressLine2}
           </p>
-          <div className="footer-block">
+          <div className="footer-block footer-region">
             <p className="footer-label">{text.footer.europe}</p>
             <div className="contact-lines">
               <a href={atelier.phoneHref}>{atelier.phone}</a>
               <a href={`mailto:${atelier.emailEurope}`}>{atelier.emailEurope}</a>
             </div>
           </div>
-          <div className="footer-block">
+          <div className="footer-block footer-region">
             <p className="footer-label">{text.footer.americas}</p>
             <div className="contact-lines">
               <a href={`mailto:${atelier.emailLatam}`}>{atelier.emailLatam}</a>

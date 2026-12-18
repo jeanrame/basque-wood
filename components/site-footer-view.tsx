@@ -48,7 +48,7 @@ export function SiteFooterView({
   return (
     <footer className="site-footer">
       <div className="footer-brand">
-        <Image src="/images/mark.png" alt="Símbolo de Basque Wood" width={400} height={239} className="mark" />
+        <Image src="/images/footer-sheep.png" alt="Símbolo de Basque Wood" width={604} height={244} className="mark" />
         <Link href={withLocale(locale, "/")} aria-label="Basque Wood">
           <Image src="/images/wordmark.svg" alt="Basque Wood" width={300} height={31} className="wordmark" />
         </Link>
@@ -74,14 +74,14 @@ export function SiteFooterView({
             {addressLine2}
           </p>
         </div>
-        <div className="footer-block">
+        <div className="footer-block footer-region">
           <p className="footer-label">{text.footer.europe}</p>
           <div className="contact-lines">
             <a href={phoneHref}>{phone}</a>
             <a href={`mailto:${emailEurope}?subject=${mailSubject}`}>{emailEurope}</a>
           </div>
         </div>
-        <div className="footer-block">
+        <div className="footer-block footer-region">
           <p className="footer-label">{text.footer.americas}</p>
           <div className="contact-lines">
             <a href={`mailto:${emailLatam}?subject=${mailSubject}`}>{emailLatam}</a>
