@@ -6,6 +6,12 @@ function withLocaleHeader(request: NextRequest, locale: "es" | "eu") {
   return headers;
 }
 
+function isAdminHost(request: NextRequest) {
+  const forwarded = request.headers.get("x-forwarded-host") || request.headers.get("host") || "";
+  const host = forwarded.split(",")[0]?.trim().split(":")[0]?.toLowerCase() ?? "";
+  return host === "admin.basquewood.eu" || host === "admin.basquewood.com";
+}
+
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
@@ -23,6 +29,12 @@ export function proxy(request: NextRequest) {
     pathname === "/robots.txt"
   ) {
     return NextResponse.next();
+  }
+
+  if (isAdminHost(request)) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/admin";
+    return NextResponse.redirect(url);
   }
 
   // Spanish lives at the unprefixed URL. /es is only the internal route.
